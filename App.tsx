@@ -12,6 +12,7 @@ import Home from "./src/screens/Home";
 import Vest from "./src/screens/Vest";
 import Stats from "./src/screens/Stats";
 import Profile from "./src/screens/Profile";
+import CheckIn from "./src/screens/CheckIn";
 import { t } from "./src/i18n";
 
 /*
@@ -64,6 +65,7 @@ function SignedIn({ session }: { session: Session }) {
   const [rows, setRows] = useState<SessionRow[] | null>(null);
   const [rowsError, setRowsError] = useState("");
   const [openMine, setOpenMine] = useState(0);
+  const [checkIn, setCheckIn] = useState(false);
 
   const refresh = useCallback(() => {
     loadMySessions(session.user.id)
@@ -98,8 +100,11 @@ function SignedIn({ session }: { session: Session }) {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
-        {tab === "home" && (
+        {tab === "home" && checkIn && <CheckIn userId={session.user.id} onBack={() => setCheckIn(false)} />}
+        {tab === "home" && !checkIn && (
           <Home
+            isPlayer={role === "player"}
+            onCheckIn={() => setCheckIn(true)}
             name={name.split(" ")[0]}
             myVest={myVest}
             rows={rows}

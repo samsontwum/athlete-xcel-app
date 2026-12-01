@@ -7,12 +7,16 @@ import { formatDate, locale, t } from "../i18n";
 
 /* Home: your vest, your last session and a way to the full analysis. */
 export default function Home({
+  isPlayer,
+  onCheckIn,
   name,
   myVest,
   rows,
   onReadVest,
   onFindVest,
 }: {
+  isPlayer: boolean;
+  onCheckIn: () => void;
   name: string;
   myVest: MyVest | null;
   rows: SessionRow[] | null;
@@ -43,6 +47,14 @@ export default function Home({
           </>
         )}
       </Card>
+
+      {isPlayer && (
+        <Card onPress={onCheckIn}>
+          <Label>{t("Daily check-in")}</Label>
+          <Strong>{t("How do you feel today?")}</Strong>
+          <Muted>{t("4 quick questions · 20 seconds")}</Muted>
+        </Card>
+      )}
 
       <Card>
         <Label>{t("Last session")}</Label>
