@@ -55,6 +55,12 @@
           "backgroundColor": "#111111"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "4d7f7a29-7049-4854-bd03-89667374f4ea"
+      }
+    },
+    "owner": "athletexcel"
   }
 }
