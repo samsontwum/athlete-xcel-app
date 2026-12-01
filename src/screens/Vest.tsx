@@ -6,7 +6,7 @@ import { shareAsync } from "expo-sharing";
 import { scanVests, VestConnection, type FoundVest } from "../vest";
 import { metresBetween, type TrackPoint, type VestFile, type VestStatus } from "../protocol";
 import { sessionDateTime, toActionTracerJson } from "../exportSession";
-import { saveBattery, saveMyVest, type MyVest } from "../myVest";
+import { loadBattery, saveBattery, saveMyVest, type BatteryReading, type MyVest } from "../myVest";
 import { uploadSession } from "../upload";
 import { loadFields, nearestField, type Field } from "../fields";
 import { durationSeconds, loadHidden, saveHidden, sessionKey, SHORT_SECONDS } from "../hiddenSessions";
@@ -45,6 +45,11 @@ export default function Vest({
 
 function Search({ myVest, onPick }: { myVest: MyVest | null; onPick: (vest: FoundVest) => void }) {
   const [vests, setVests] = useState<FoundVest[]>([]);
+  const [battery, setBattery] = useState<BatteryReading | null>(null);
+
+  useEffect(() => {
+    if (myVest) loadBattery(myVest.id).then(setBattery);
+  }, [myVest]);
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState("");
 
@@ -68,7 +73,9 @@ function Search({ myVest, onPick }: { myVest: MyVest | null; onPick: (vest: Foun
         <Card onPress={() => onPick({ id: myVest.id, name: myVest.code, rssi: 0 })}>
           <Label>{t("My vest")}</Label>
           <Strong>{myVest.nickname || myVest.code}</Strong>
-          <Muted>{t("Tap to read it.")}</Muted>
+          <Muted>
+            {[myVest.nickname ? myVest.code : null, battery ? t("Battery {percent}%", { percent: battery.percent }) : null, t("Tap to read it.")].filter(Boolean).join(" · ")}
+          </Muted>
         </Card>
       )}
       <Button label={scanning ? t("Searching…") : t("Search for vests")} onPress={scan} disabled={scanning} secondary={!!myVest} />
@@ -84,7 +91,68 @@ function Search({ myVest, onPick }: { myVest: MyVest | null; onPick: (vest: Foun
             </Muted>
           </Card>
         ))}
+      <Guide hasVest={!!myVest} />
     </Page>
+  );
+}
+
+/* How it works, from linking the vest to the analysis, and what to do when something does not work. */
+const STEPS = [
+  { title: "Link your vest", text: "Turn your vest on and tap \"Search for vests\". Choose your vest (its code starts with $ATP), give it a name and tap \"Make this my vest\". From then on the app finds it by itself." },
+  { title: "Mark your field once", text: "Profile, My fields: mark the four corners of the pitch where you play. With a field the platform draws the heat map and the replay. The app picks the nearest field by itself." },
+  { title: "Record", text: "Go outside with the vest and wait until the light is blue: then it has GPS. Open My vest and tap \"Start recording\". After the training, stop the recording the same way." },
+  { title: "Read the session", text: "Open My vest and tap the recording in the list. Keep your phone close to the vest and keep the app open until the download is done." },
+  { title: "Upload", text: "Choose match or training, check the field and tap \"Upload to ATHLETE-XCEL\". The platform works out your numbers; you find the analysis in Statistics." },
+];
+
+const PROBLEMS = [
+  { q: "The vest is not found", a: "Check that the vest is on and that Bluetooth is on on your phone. Close the Action Tracer app: a vest talks to one app at a time. Then come closer and search again." },
+  { q: "The vest has no GPS", a: "Stay outside, away from high buildings and trees, and wait a few minutes. Start the recording only once the light is blue." },
+  { q: "My recording is not in the list", a: "Recordings shorter than a minute and recordings you removed are hidden. Tap the line under the list to show them." },
+  { q: "The upload does not work", a: "You need internet and a player account. Try again later: the recording stays on the vest until the vest overwrites its oldest recordings." },
+];
+
+function Guide({ hasVest }: { hasVest: boolean }) {
+  const { c } = useTheme();
+  const [open, setOpen] = useState<number | null>(null);
+  return (
+    <>
+      <Section>{t("How it works")}</Section>
+      <Card style={{ gap: 0, paddingVertical: 4 }}>
+        {STEPS.map((step, index) => {
+          const done = index === 0 && hasVest;
+          return (
+            <View key={step.title} style={{ flexDirection: "row", gap: 12, paddingVertical: 10, borderTopWidth: index ? 1 : 0, borderTopColor: c.line }}>
+              <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: done ? c.green : "transparent", borderWidth: 1.5, borderColor: c.green, alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ fontSize: 13, fontWeight: "900", color: done ? c.onGreen : c.green }}>{done ? "✓" : index + 1}</Text>
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={{ fontSize: 15, fontWeight: "800", color: c.ink }}>{t(step.title)}</Text>
+                <Muted>{t(step.text)}</Muted>
+              </View>
+            </View>
+          );
+        })}
+      </Card>
+
+      <Section>{t("Something not working?")}</Section>
+      <Card style={{ gap: 0, paddingVertical: 2 }}>
+        {PROBLEMS.map((item, index) => (
+          <View key={item.q} style={{ borderTopWidth: index ? 1 : 0, borderTopColor: c.line }}>
+            <Pressable onPress={() => setOpen(open === index ? null : index)} style={{ flexDirection: "row", gap: 10, paddingVertical: 12 }}>
+              <Text style={{ flex: 1, fontSize: 15, fontWeight: "700", color: c.ink }}>{t(item.q)}</Text>
+              <Text style={{ fontSize: 18, color: c.muted }}>{open === index ? "−" : "+"}</Text>
+            </Pressable>
+            {open === index && (
+              <View style={{ paddingBottom: 12 }}>
+                <Muted>{t(item.a)}</Muted>
+              </View>
+            )}
+          </View>
+        ))}
+      </Card>
+      <Muted>{t("The app only reads the vest: nothing on it is changed or deleted.")}</Muted>
+    </>
   );
 }
 
