@@ -4,13 +4,16 @@ import { useTheme, type ThemeMode } from "../theme";
 import { Button, Card, Choice, Label, Muted, Page, Strong, Title } from "../ui";
 import { SITE_URL, supabase } from "../supabase";
 import Fields from "./Fields";
+import ProfileEdit from "./ProfileEdit";
 import { t } from "../i18n";
 
 /* Profile in three parts: me, my fields, and settings (theme, language, sign out). */
 type Part = "me" | "fields" | "settings";
 
-export default function Profile({ name, email }: { name: string; email: string }) {
+export default function Profile({ userId, name, email, isPlayer, onName }: { userId: string; name: string; email: string; isPlayer: boolean; onName: (name: string) => void }) {
   const [part, setPart] = useState<Part>("me");
+  const [editing, setEditing] = useState(false);
+  if (editing) return <ProfileEdit userId={userId} onBack={() => setEditing(false)} onSaved={onName} />;
   return (
     <View style={{ flex: 1 }}>
       <View style={{ paddingHorizontal: 20, paddingTop: 20, gap: 12 }}>
@@ -26,7 +29,7 @@ export default function Profile({ name, email }: { name: string; email: string }
         />
       </View>
       <View style={{ flex: 1 }}>
-        {part === "me" && <Me name={name} email={email} />}
+        {part === "me" && <Me name={name} email={email} isPlayer={isPlayer} onEdit={() => setEditing(true)} />}
         {part === "fields" && <Fields />}
         {part === "settings" && <Settings />}
       </View>
@@ -34,12 +37,13 @@ export default function Profile({ name, email }: { name: string; email: string }
   );
 }
 
-function Me({ name, email }: { name: string; email: string }) {
+function Me({ name, email, isPlayer, onEdit }: { name: string; email: string; isPlayer: boolean; onEdit: () => void }) {
   return (
     <Page>
       <Card>
         <Strong>{name || email}</Strong>
         {!!name && <Muted>{email}</Muted>}
+        {isPlayer && <Button label={t("Edit profile")} onPress={onEdit} />}
         <Button label={t("My player passport")} onPress={() => Linking.openURL(`${SITE_URL}/player/profile`)} secondary />
       </Card>
     </Page>

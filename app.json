@@ -34,6 +34,14 @@
         {
           "locationWhenInUsePermission": "ATHLETE-XCEL gebruikt je locatie om de satellietkaart op het juiste veld te openen wanneer je een veld aanduidt."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "ATHLETE-XCEL gebruikt je foto's alleen om een profielfoto te kiezen.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
       ]
     ]
   }
