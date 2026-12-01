@@ -10,6 +10,7 @@ import { loadBattery, saveBattery, saveMyVest, type BatteryReading, type MyVest 
 import { uploadSession } from "../upload";
 import { loadFields, nearestField, type Field } from "../fields";
 import { durationSeconds, loadHidden, saveHidden, sessionKey, SHORT_SECONDS } from "../hiddenSessions";
+import { linkVest, playerOfVest, withLink, type Team } from "../team";
 import { useTheme } from "../theme";
 import { Back, Busy, Button, Card, Choice, ErrorText, Input, Label, Muted, Page, Section, Strong, Title } from "../ui";
 import { t } from "../i18n";
@@ -24,6 +25,8 @@ export default function Vest({
   onUploaded,
   openMine,
   canUpload,
+  team,
+  onTeam,
 }: {
   myVest: MyVest | null;
   onMyVest: (vest: MyVest | null) => void;
@@ -32,6 +35,9 @@ export default function Vest({
   openMine: number;
   /** Only a player account uploads its own sessions; trainers get their own mode later. */
   canUpload: boolean;
+  /** Trainer mode: the coach's club, players and vest links; null for a player. */
+  team: Team | null;
+  onTeam: (team: Team) => void;
 }) {
   const [reading, setReading] = useState<FoundVest | null>(null);
 
@@ -39,11 +45,24 @@ export default function Vest({
     if (openMine && myVest) setReading({ id: myVest.id, name: myVest.code, rssi: 0 });
   }, [openMine, myVest]);
 
-  if (reading) return <Reader key={reading.id} found={reading} myVest={myVest} onMyVest={onMyVest} onUploaded={onUploaded} onBack={() => setReading(null)} canUpload={canUpload} />;
-  return <Search myVest={myVest} onPick={setReading} />;
+  if (reading)
+    return (
+      <Reader
+        key={reading.id}
+        found={reading}
+        myVest={myVest}
+        onMyVest={onMyVest}
+        onUploaded={onUploaded}
+        onBack={() => setReading(null)}
+        canUpload={canUpload}
+        team={team}
+        onTeam={onTeam}
+      />
+    );
+  return <Search myVest={myVest} onPick={setReading} team={team} />;
 }
 
-function Search({ myVest, onPick }: { myVest: MyVest | null; onPick: (vest: FoundVest) => void }) {
+function Search({ myVest, onPick, team }: { myVest: MyVest | null; onPick: (vest: FoundVest) => void; team: Team | null }) {
   const [vests, setVests] = useState<FoundVest[]>([]);
   const [battery, setBattery] = useState<BatteryReading | null>(null);
 
@@ -69,7 +88,19 @@ function Search({ myVest, onPick }: { myVest: MyVest | null; onPick: (vest: Foun
   return (
     <Page>
       <Title>{t("Vest")}</Title>
-      {myVest && (
+      {team && (
+        <Card>
+          <Label>{t("Trainer mode")}</Label>
+          <Strong>{team.clubName || t("Your club")}</Strong>
+          <Muted>
+            {t("{linked} of {players} players have a vest.", {
+              linked: new Set(Object.values(team.vests).filter((id) => team.players.some((player) => player.id === id))).size,
+              players: team.players.length,
+            })}
+          </Muted>
+        </Card>
+      )}
+      {myVest && !team && (
         <Card onPress={() => onPick({ id: myVest.id, name: myVest.code, rssi: 0 })}>
           <Label>{t("My vest")}</Label>
           <Strong>{myVest.nickname || myVest.code}</Strong>
@@ -85,13 +116,15 @@ function Search({ myVest, onPick }: { myVest: MyVest | null; onPick: (vest: Foun
         .sort((a, b) => b.rssi - a.rssi)
         .map((found) => (
           <Card key={found.id} onPress={() => onPick(found)}>
-            <Strong>{myVest?.id === found.id && myVest.nickname ? myVest.nickname : found.name}</Strong>
+            <Strong>
+              {team ? (playerOfVest(team, found.name)?.name ?? t("Not linked yet")) : myVest?.id === found.id && myVest.nickname ? myVest.nickname : found.name}
+            </Strong>
             <Muted>
               {found.name} · {t("Signal {rssi} dBm", { rssi: found.rssi })}
             </Muted>
           </Card>
         ))}
-      <Guide hasVest={!!myVest} />
+      {team ? <TeamGuide /> : <Guide hasVest={!!myVest} />}
     </Page>
   );
 }
@@ -140,12 +173,13 @@ function Light({ color, blink }: { color: string; blink: boolean }) {
   );
 }
 
-function Guide({ hasVest }: { hasVest: boolean }) {
+function Guide({ hasVest, lightsOnly }: { hasVest: boolean; lightsOnly?: boolean }) {
   const { c } = useTheme();
   const [open, setOpen] = useState<number | null>(null);
   return (
     <>
-      <Section>{t("How it works")}</Section>
+      {!lightsOnly && <Section>{t("How it works")}</Section>}
+      {!lightsOnly && (
       <Card style={{ gap: 0, paddingVertical: 4 }}>
         {STEPS.map((step, index) => {
           const done = index === 0 && hasVest;
@@ -162,6 +196,7 @@ function Guide({ hasVest }: { hasVest: boolean }) {
           );
         })}
       </Card>
+      )}
 
       <Section>{t("The lights")}</Section>
       <Card style={{ gap: 0, paddingVertical: 4 }}>
@@ -199,6 +234,107 @@ function Guide({ hasVest }: { hasVest: boolean }) {
   );
 }
 
+/* Trainer mode: which player wears this vest. Saved for the club, also on the website. */
+function PlayerCard({ team, vestName, onTeam }: { team: Team; vestName: string; onTeam: (team: Team) => void }) {
+  const { c } = useTheme();
+  const player = playerOfVest(team, vestName);
+  const [choosing, setChoosing] = useState(!player);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function choose(playerId: string | null) {
+    setBusy(true);
+    setError("");
+    try {
+      await linkVest(team, vestName, playerId);
+      onTeam(withLink(team, vestName, playerId));
+      setChoosing(false);
+    } catch {
+      setError(t("Saving did not work. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card>
+      <Label>{t("Player")}</Label>
+      {player && !choosing ? (
+        <>
+          <Strong>{player.name}</Strong>
+          <Muted>{t("This vest is linked to {name}. Sessions you upload go to this player.", { name: player.name })}</Muted>
+          <Pressable onPress={() => setChoosing(true)} style={{ paddingVertical: 4 }}>
+            <Text style={{ color: c.green, fontWeight: "800" }}>{t("Change player")}</Text>
+          </Pressable>
+        </>
+      ) : (
+        <>
+          <Muted>{t("Who wears this vest? Choose once; the club remembers it, also on the website.")}</Muted>
+          {team.players.length === 0 && <Muted>{t("No players in your club yet. Invite them on the website.")}</Muted>}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {team.players.map((item) => {
+              const on = item.id === player?.id;
+              const elsewhere = Object.entries(team.vests).some(([label, id]) => id === item.id && !on && label);
+              return (
+                <Pressable
+                  key={item.id}
+                  disabled={busy}
+                  onPress={() => choose(item.id)}
+                  style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: on ? c.green : c.line, backgroundColor: on ? c.green : "transparent", opacity: busy ? 0.5 : 1 }}
+                >
+                  <Text style={{ color: on ? c.onGreen : elsewhere ? c.muted : c.ink, fontWeight: "700", fontSize: 13 }}>{item.name}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Muted>{t("Grey names already wear another vest; choosing them moves them to this one.")}</Muted>
+          {player && (
+            <View style={{ flexDirection: "row", gap: 18 }}>
+              <Pressable onPress={() => setChoosing(false)} style={{ paddingVertical: 4 }}>
+                <Text style={{ color: c.muted, fontWeight: "700" }}>{t("Cancel")}</Text>
+              </Pressable>
+              <Pressable onPress={() => choose(null)} disabled={busy} style={{ paddingVertical: 4 }}>
+                <Text style={{ color: c.error, fontWeight: "700" }}>{t("Unlink")}</Text>
+              </Pressable>
+            </View>
+          )}
+        </>
+      )}
+      {!!error && <ErrorText>{error}</ErrorText>}
+    </Card>
+  );
+}
+
+/* Trainer mode: how to read the vests of the team. */
+const TEAM_STEPS = [
+  { title: "Link each vest once", text: "Search, tap a vest and choose the player who wears it. The club remembers it, also on the website; you only change it when a vest goes to someone else." },
+  { title: "Record", text: "Each player starts his vest with a short press on the button once the light is blue, and stops it after the training with one more press." },
+  { title: "Read and upload", text: "After the training: search, tap a vest, tap the newest recording and upload it. It goes to the player linked to that vest, marked as club data." },
+];
+
+function TeamGuide() {
+  const { c } = useTheme();
+  return (
+    <>
+      <Section>{t("How it works")}</Section>
+      <Card style={{ gap: 0, paddingVertical: 4 }}>
+        {TEAM_STEPS.map((step, index) => (
+          <View key={step.title} style={{ flexDirection: "row", gap: 12, paddingVertical: 10, borderTopWidth: index ? 1 : 0, borderTopColor: c.line }}>
+            <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: c.green, alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ fontSize: 13, fontWeight: "900", color: c.green }}>{index + 1}</Text>
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ fontSize: 15, fontWeight: "800", color: c.ink }}>{t(step.title)}</Text>
+              <Muted>{t(step.text)}</Muted>
+            </View>
+          </View>
+        ))}
+      </Card>
+      <Guide hasVest={false} lightsOnly />
+    </>
+  );
+}
+
 type Download = { file: VestFile; points: TrackPoint[]; seconds: number };
 
 function Reader({
@@ -208,8 +344,12 @@ function Reader({
   onUploaded,
   onBack,
   canUpload,
+  team,
+  onTeam,
 }: {
   canUpload: boolean;
+  team: Team | null;
+  onTeam: (team: Team) => void;
   found: FoundVest;
   myVest: MyVest | null;
   onMyVest: (vest: MyVest | null) => void;
@@ -363,7 +503,9 @@ function Reader({
         </Card>
       )}
 
-      {vest && (
+      {vest && team && <PlayerCard team={team} vestName={found.name} onTeam={onTeam} />}
+
+      {vest && !team && (
         <Card>
           <Label>{t("My vest")}</Label>
           <Input placeholder={t("e.g. Kobe's vest")} value={nickname} onChangeText={setNickname} maxLength={40} />
@@ -417,14 +559,38 @@ function Reader({
         </>
       )}
 
-      {download && vest && <Result download={download} vestName={vest.name} onUploaded={onUploaded} canUpload={canUpload} />}
+      {download && vest && (
+        <Result
+          download={download}
+          vestName={vest.name}
+          onUploaded={onUploaded}
+          canUpload={team ? !!playerOfVest(team, vest.name) : canUpload}
+          player={team ? playerOfVest(team, vest.name) : null}
+          trainer={!!team}
+        />
+      )}
       <View style={{ height: 1, backgroundColor: c.line, marginTop: 8 }} />
       <Muted center>{t("The app only reads the vest: nothing on it is changed or deleted.")}</Muted>
     </Page>
   );
 }
 
-function Result({ download, vestName, onUploaded, canUpload }: { download: Download; vestName: string; onUploaded: () => void; canUpload: boolean }) {
+function Result({
+  download,
+  vestName,
+  onUploaded,
+  canUpload,
+  player,
+  trainer,
+}: {
+  download: Download;
+  vestName: string;
+  onUploaded: () => void;
+  canUpload: boolean;
+  /** Trainer mode: the player this vest is linked to. */
+  player: { id: string; name: string } | null;
+  trainer: boolean;
+}) {
   const { c } = useTheme();
   const [type, setType] = useState<"match" | "training">("match");
   const [state, setState] = useState<"idle" | "busy" | "done">("idle");
@@ -436,7 +602,7 @@ function Result({ download, vestName, onUploaded, canUpload }: { download: Downl
   const minutes = points.length ? Math.round(points[points.length - 1].ms / 60000) : 0;
   const field = fields.find((f) => f.id === fieldId) ?? null;
   const json = () =>
-    toActionTracerJson(download.file, points, vestName, "ATHLETE-XCEL app", field ? { name: field.name, corners: field.corners } : null);
+    toActionTracerJson(download.file, points, vestName, player?.name ?? "ATHLETE-XCEL app", field ? { name: field.name, corners: field.corners } : null);
 
   useEffect(() => {
     loadFields().then((list) => {
@@ -449,7 +615,7 @@ function Result({ download, vestName, onUploaded, canUpload }: { download: Downl
   async function upload() {
     setError("");
     setState("busy");
-    const result = await uploadSession(json(), type);
+    const result = await uploadSession(json(), type, player?.id);
     if (result.ok) {
       setState("done");
       onUploaded();
@@ -475,11 +641,18 @@ function Result({ download, vestName, onUploaded, canUpload }: { download: Downl
       {points.length < 20 || (points[points.length - 1]?.ms ?? 0) < 60000 ? (
         <Muted>{t("Recordings shorter than a minute are not uploaded.")}</Muted>
       ) : !canUpload ? (
-        <Muted>{t("Sign in with a player account to upload. Trainers will get their own mode to read the vests of the team.")}</Muted>
+        <Muted>
+          {trainer
+            ? t("Link this vest to a player first (above), then upload.")
+            : t("Sign in with a player account to upload. Trainers will get their own mode to read the vests of the team.")}
+        </Muted>
       ) : state === "done" ? (
-        <Strong color={c.green}>{t("Uploaded. You can see it on the platform.")}</Strong>
+        <Strong color={c.green}>
+          {player ? t("Uploaded for {name}. You can see it on the platform.", { name: player.name }) : t("Uploaded. You can see it on the platform.")}
+        </Strong>
       ) : (
         <>
+          {player && <Strong>{t("For {name}", { name: player.name })}</Strong>}
           <Label>{t("Field")}</Label>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {[{ id: "", name: t("No field") }, ...fields].map((item) => {

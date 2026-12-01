@@ -13,6 +13,7 @@ import Vest from "./src/screens/Vest";
 import Stats from "./src/screens/Stats";
 import Awards from "./src/screens/Awards";
 import SessionDetail from "./src/screens/SessionDetail";
+import { loadTeam, type Team } from "./src/team";
 import Profile from "./src/screens/Profile";
 import CheckIn from "./src/screens/CheckIn";
 import { t } from "./src/i18n";
@@ -63,6 +64,8 @@ function SignedIn({ session }: { session: Session }) {
   const [tab, setTab] = useState<Tab>("home");
   const [name, setName] = useState("");
   const [role, setRole] = useState<string | null>(null);
+  // Trainer mode: the club of a coach (owner or staff); null for players.
+  const [team, setTeam] = useState<Team | null>(null);
   const [myVest, setMyVest] = useState<MyVest | null>(null);
   const [rows, setRows] = useState<SessionRow[] | null>(null);
   const [rowsError, setRowsError] = useState("");
@@ -89,7 +92,9 @@ function SignedIn({ session }: { session: Session }) {
       .maybeSingle()
       .then(({ data }) => {
         setName((data?.full_name as string | undefined) ?? "");
-        setRole((data?.role as string | undefined) ?? null);
+        const nextRole = (data?.role as string | undefined) ?? null;
+        setRole(nextRole);
+        if (nextRole === "club") loadTeam(session.user.id).then(setTeam).catch(() => setTeam(null));
       });
   }, [session.user.id, refresh]);
 
@@ -121,7 +126,7 @@ function SignedIn({ session }: { session: Session }) {
             onOpenSession={setOpenSession}
           />
         )}
-        {openSession === null && tab === "vest" && <Vest myVest={myVest} onMyVest={setMyVest} onUploaded={refresh} openMine={openMine} canUpload={role === "player"} />}
+        {openSession === null && tab === "vest" && <Vest myVest={myVest} onMyVest={setMyVest} onUploaded={refresh} openMine={openMine} canUpload={role === "player"} team={team} onTeam={setTeam} />}
         {openSession === null && tab === "stats" && <Stats rows={rows} error={rowsError} onOpen={setOpenSession} />}
         {openSession === null && tab === "awards" && <Awards userId={session.user.id} rows={rows} error={rowsError} isPlayer={role === "player"} />}
         {openSession === null && tab === "profile" && <Profile userId={session.user.id} name={name} email={session.user.email ?? ""} role={role} onName={setName} />}

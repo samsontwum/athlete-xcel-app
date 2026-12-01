@@ -8,7 +8,8 @@ import { SITE_URL, supabase } from "./supabase";
  */
 export type UploadResult = { ok: true; date: string | null } | { ok: false; error: string };
 
-export async function uploadSession(json: object, sessionType: "match" | "training"): Promise<UploadResult> {
+/** playerId: whose session it is; a trainer uploads for a player of his club (the server checks it). */
+export async function uploadSession(json: object, sessionType: "match" | "training", playerId?: string): Promise<UploadResult> {
   const {
     data: { session },
   } = await supabase.auth.getSession();
@@ -23,7 +24,7 @@ export async function uploadSession(json: object, sessionType: "match" | "traini
   // An expo-file-system File is a Blob, which the app's fetch can send as a file part.
   form.append("file", file as unknown as Blob, "session.json.gz");
   form.append("encoding", "gzip");
-  form.append("playerId", session.user.id);
+  form.append("playerId", playerId ?? session.user.id);
   form.append("sessionType", sessionType);
 
   try {
