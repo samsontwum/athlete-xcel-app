@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Alert, Animated, Pressable, Text, View } from "react-native";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { File, Paths } from "expo-file-system";
 import { shareAsync } from "expo-sharing";
@@ -100,17 +100,45 @@ function Search({ myVest, onPick }: { myVest: MyVest | null; onPick: (vest: Foun
 const STEPS = [
   { title: "Link your vest", text: "Turn your vest on and tap \"Search for vests\". Choose your vest (its code starts with $ATP), give it a name and tap \"Make this my vest\". From then on the app finds it by itself." },
   { title: "Mark your field once", text: "Profile, My fields: mark the four corners of the pitch where you play. With a field the platform draws the heat map and the replay. The app picks the nearest field by itself." },
-  { title: "Record", text: "Go outside with the vest and wait until the light is blue: then it has GPS. Open My vest and tap \"Start recording\". After the training, stop the recording the same way." },
+  { title: "Record", text: "Go outside with the vest and wait until the light turns from yellow to blue: then it has GPS. Start with a short press on the button of the vest, or in the app: My vest, \"Start recording\". The blue light blinks while it records. After the training, press the button once again (holding it switches the vest off), or stop it in the app." },
   { title: "Read the session", text: "Open My vest and tap the recording in the list. Keep your phone close to the vest and keep the app open until the download is done." },
   { title: "Upload", text: "Choose match or training, check the field and tap \"Upload to ATHLETE-XCEL\". The platform works out your numbers; you find the analysis in Statistics." },
 ];
 
 const PROBLEMS = [
   { q: "The vest is not found", a: "Check that the vest is on and that Bluetooth is on on your phone. Close the Action Tracer app: a vest talks to one app at a time. Then come closer and search again." },
-  { q: "The vest has no GPS", a: "Stay outside, away from high buildings and trees, and wait a few minutes. Start the recording only once the light is blue." },
+  { q: "The vest has no GPS", a: "Stay outside, away from high buildings and trees, and wait a few minutes. Start the recording only once the light is blue: a recording started on yellow cannot be used." },
   { q: "My recording is not in the list", a: "Recordings shorter than a minute and recordings you removed are hidden. Tap the line under the list to show them." },
-  { q: "The upload does not work", a: "You need internet and a player account. Try again later: the recording stays on the vest until the vest overwrites its oldest recordings." },
+  { q: "The upload does not work", a: "You need internet and a player account. Try again later: the recording stays on the vest. The vest keeps 15 recordings; the 16th erases the oldest, so do not wait too long." },
 ];
+
+/* The lights of the vest, as on the vest card of the website (guide/vest). */
+const LIGHTS = [
+  { color: "#f2c230", blink: false, name: "Yellow", means: "No GPS yet. It can record, but that recording cannot be exported.", todo: "Wait outside, away from buildings, until it turns blue." },
+  { color: "#2a78d6", blink: false, name: "Blue", means: "GPS ready.", todo: "Press the button once to start." },
+  { color: "#2a78d6", blink: true, name: "Blue, blinking", means: "Recording.", todo: "Play. At the end, press once to stop." },
+  { color: "#d64545", blink: false, name: "Red", means: "Battery low.", todo: "Charge it before the next session." },
+];
+
+function Light({ color, blink }: { color: string; blink: boolean }) {
+  const [opacity] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (!blink) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 0.15, duration: 450, useNativeDriver: true }),
+        Animated.timing(opacity, { toValue: 1, duration: 450, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [blink, opacity]);
+  return (
+    <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: "#1d1d1b", alignItems: "center", justifyContent: "center" }}>
+      <Animated.View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: color, opacity }} />
+    </View>
+  );
+}
 
 function Guide({ hasVest }: { hasVest: boolean }) {
   const { c } = useTheme();
@@ -133,6 +161,21 @@ function Guide({ hasVest }: { hasVest: boolean }) {
             </View>
           );
         })}
+      </Card>
+
+      <Section>{t("The lights")}</Section>
+      <Card style={{ gap: 0, paddingVertical: 4 }}>
+        {LIGHTS.map((light, index) => (
+          <View key={light.name} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderTopWidth: index ? 1 : 0, borderTopColor: c.line }}>
+            <Light color={light.color} blink={light.blink} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={{ fontSize: 15, fontWeight: "800", color: c.ink }}>
+                {t(light.name)} <Text style={{ fontWeight: "600", color: c.muted }}>· {t(light.means)}</Text>
+              </Text>
+              <Muted>{t(light.todo)}</Muted>
+            </View>
+          </View>
+        ))}
       </Card>
 
       <Section>{t("Something not working?")}</Section>
