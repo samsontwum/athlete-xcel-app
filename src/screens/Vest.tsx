@@ -11,6 +11,8 @@ import { uploadSession } from "../upload";
 import { loadFields, nearestField, type Field } from "../fields";
 import { durationSeconds, loadHidden, saveHidden, sessionKey, SHORT_SECONDS } from "../hiddenSessions";
 import { linkVest, playerOfVest, withLink, type Team } from "../team";
+import { loadUploaded, markUploaded } from "../uploaded";
+import TeamRead from "./TeamRead";
 import { useTheme } from "../theme";
 import { Back, Busy, Button, Card, Choice, ErrorText, Input, Label, Muted, Page, Section, Strong, Title } from "../ui";
 import { t } from "../i18n";
@@ -40,6 +42,7 @@ export default function Vest({
   onTeam: (team: Team) => void;
 }) {
   const [reading, setReading] = useState<FoundVest | null>(null);
+  const [teamRead, setTeamRead] = useState(false);
 
   useEffect(() => {
     if (openMine && myVest) setReading({ id: myVest.id, name: myVest.code, rssi: 0 });
@@ -59,10 +62,11 @@ export default function Vest({
         onTeam={onTeam}
       />
     );
-  return <Search myVest={myVest} onPick={setReading} team={team} />;
+  if (team && teamRead) return <TeamRead team={team} onBack={() => setTeamRead(false)} onUploaded={onUploaded} />;
+  return <Search myVest={myVest} onPick={setReading} team={team} onTeamRead={() => setTeamRead(true)} />;
 }
 
-function Search({ myVest, onPick, team }: { myVest: MyVest | null; onPick: (vest: FoundVest) => void; team: Team | null }) {
+function Search({ myVest, onPick, team, onTeamRead }: { myVest: MyVest | null; onPick: (vest: FoundVest) => void; team: Team | null; onTeamRead: () => void }) {
   const [vests, setVests] = useState<FoundVest[]>([]);
   const [battery, setBattery] = useState<BatteryReading | null>(null);
 
@@ -98,6 +102,8 @@ function Search({ myVest, onPick, team }: { myVest: MyVest | null; onPick: (vest
               players: team.players.length,
             })}
           </Muted>
+          <Button label={t("Read all vests")} onPress={onTeamRead} />
+          <Muted>{t("After the session: every linked vest, one after the other, straight to the right player.")}</Muted>
         </Card>
       )}
       {myVest && !team && (
@@ -370,7 +376,12 @@ function Reader({
   const [error, setError] = useState("");
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [showAll, setShowAll] = useState(false);
+  const [uploaded, setUploaded] = useState<Set<string>>(new Set());
   const isMine = myVest?.id === found.id;
+
+  useEffect(() => {
+    loadUploaded().then(setUploaded);
+  }, []);
 
   useEffect(() => {
     loadHidden().then(setHidden);
@@ -533,7 +544,10 @@ function Reader({
             const seconds = durationSeconds(file);
             return (
               <Card key={`${index}-${file.id}`} onPress={() => get(file)} disabled={!!busy || empty} style={empty || isHidden(file) ? { opacity: 0.55 } : undefined}>
-                <Strong>{empty ? t("Empty (ready for the next recording)") : sessionDateTime(file)}</Strong>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <Strong>{empty ? t("Empty (ready for the next recording)") : sessionDateTime(file)}</Strong>
+                  {uploaded.has(sessionKey(found.id, file)) && <Text style={{ fontSize: 12, fontWeight: "800", color: c.green }}>{t("Uploaded ✓")}</Text>}
+                </View>
                 <Muted>
                   {seconds < 60 && !empty
                     ? t("{points} positions · {seconds} s", { points: file.length, seconds: Math.round(seconds) })
@@ -565,6 +579,11 @@ function Reader({
           vestName={vest.name}
           onUploaded={onUploaded}
           canUpload={team ? !!playerOfVest(team, vest.name) : canUpload}
+          onDone={async () => {
+            const key = sessionKey(found.id, download.file);
+            await markUploaded(key);
+            setUploaded((set) => new Set([...set, key]));
+          }}
           player={team ? playerOfVest(team, vest.name) : null}
           trainer={!!team}
         />
@@ -582,7 +601,10 @@ function Result({
   canUpload,
   player,
   trainer,
+  onDone,
 }: {
+  /** Remember that this recording is uploaded (for the list and the team read). */
+  onDone: () => void;
   download: Download;
   vestName: string;
   onUploaded: () => void;
@@ -602,7 +624,8 @@ function Result({
   const minutes = points.length ? Math.round(points[points.length - 1].ms / 60000) : 0;
   const field = fields.find((f) => f.id === fieldId) ?? null;
   const json = () =>
-    toActionTracerJson(download.file, points, vestName, player?.name ?? "ATHLETE-XCEL app", field ? { name: field.name, corners: field.corners } : null);
+    // Same file content for the player and the trainer, so the platform can spot the same recording twice.
+    toActionTracerJson(download.file, points, vestName, "ATHLETE-XCEL app", field ? { name: field.name, corners: field.corners } : null);
 
   useEffect(() => {
     loadFields().then((list) => {
@@ -618,10 +641,11 @@ function Result({
     const result = await uploadSession(json(), type, player?.id);
     if (result.ok) {
       setState("done");
+      onDone();
       onUploaded();
     } else {
       setState("idle");
-      setError(result.error === "signin" ? t("Please sign in again.") : result.error);
+      setError(result.error === "signin" ? t("Please sign in again.") : t(result.error));
     }
   }
 
