@@ -1,55 +1,94 @@
-import { useState } from "react";
-import { Linking, View } from "react-native";
-import { Button, Card, Choice, Muted, Page, Strong, Title } from "../ui";
-import { SITE_URL } from "../supabase";
+import { useCallback, useEffect, useState } from "react";
+import { Image, Linking, Text, View } from "react-native";
+import { useTheme } from "../theme";
+import { Button, Card, Label, Muted, Page, Title } from "../ui";
+import { SITE_URL, supabase } from "../supabase";
 import Fields from "./Fields";
-import Settings from "./Settings";
 import ProfileEdit from "./ProfileEdit";
+import SettingsPage, { ListRow, settingsRows, ThemeChoice, type SettingsPart } from "./Settings";
 import { t } from "../i18n";
 
-/* Profile in three parts: me, my fields, and settings (the same as Settings on the website). */
-type Part = "me" | "fields" | "settings";
+/*
+ * Profile on one page: who you are at the top, then your things (passport,
+ * fields) and the settings as a list. Each row opens its own page.
+ */
+type Open = null | "edit" | "fields" | SettingsPart;
+type Header = { full_name: string | null; position: string | null; current_club: string | null; profile_photo_url: string | null };
 
 export default function Profile({ userId, name, email, role, onName }: { userId: string; name: string; email: string; role: string | null; onName: (name: string) => void }) {
+  const { c } = useTheme();
+  const [open, setOpen] = useState<Open>(null);
+  const [header, setHeader] = useState<Header | null>(null);
   const isPlayer = role === "player";
-  const [part, setPart] = useState<Part>("me");
-  const [editing, setEditing] = useState(false);
-  const [marking, setMarking] = useState(false);
-  if (editing) return <ProfileEdit userId={userId} onBack={() => setEditing(false)} onSaved={onName} />;
-  return (
-    <View style={{ flex: 1 }}>
-      {!marking && (
-        <View style={{ paddingHorizontal: 20, paddingTop: 20, gap: 12 }}>
-          <Title>{t("Profile")}</Title>
-          <Choice<Part>
-            options={[
-              { value: "me", label: t("Me") },
-              { value: "fields", label: t("My fields") },
-              { value: "settings", label: t("Settings") },
-            ]}
-            value={part}
-            onChange={setPart}
-          />
-        </View>
-      )}
-      <View style={{ flex: 1 }}>
-        {part === "me" && <Me name={name} email={email} isPlayer={isPlayer} onEdit={() => setEditing(true)} />}
-        {part === "fields" && <Fields onMarking={setMarking} />}
-        {part === "settings" && <Settings userId={userId} email={email} role={role} />}
-      </View>
-    </View>
-  );
-}
 
-function Me({ name, email, isPlayer, onEdit }: { name: string; email: string; isPlayer: boolean; onEdit: () => void }) {
+  const load = useCallback(() => {
+    supabase
+      .from("profiles")
+      .select("full_name, position, current_club, profile_photo_url")
+      .eq("id", userId)
+      .maybeSingle()
+      .then(({ data }) => setHeader((data as Header | null) ?? null));
+  }, [userId]);
+
+  useEffect(load, [load]);
+
+  const back = () => {
+    setOpen(null);
+    load();
+  };
+
+  if (open === "edit") return <ProfileEdit userId={userId} onBack={back} onSaved={onName} />;
+  if (open === "fields") return <Fields onBack={back} />;
+  if (open) return <SettingsPage part={open} userId={userId} email={email} role={role} onBack={back} />;
+
+  const shownName = header?.full_name || name || email;
+  const line = [header?.position, header?.current_club].filter(Boolean).join(" · ");
+  const rows = settingsRows(role);
+
   return (
     <Page>
+      <Title>{t("Profile")}</Title>
+
       <Card>
-        <Strong>{name || email}</Strong>
-        {!!name && <Muted>{email}</Muted>}
-        {isPlayer && <Button label={t("Edit profile")} onPress={onEdit} />}
-        <Button label={t("My player passport")} onPress={() => Linking.openURL(`${SITE_URL}/player/profile`)} secondary />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+          <View style={{ width: 64, height: 64, borderRadius: 32, overflow: "hidden", backgroundColor: c.line, alignItems: "center", justifyContent: "center" }}>
+            {header?.profile_photo_url ? (
+              <Image source={{ uri: header.profile_photo_url }} style={{ width: 64, height: 64 }} />
+            ) : (
+              <Text style={{ fontSize: 24, fontWeight: "900", color: c.muted }}>{(shownName.trim()[0] ?? "?").toUpperCase()}</Text>
+            )}
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ fontSize: 18, fontWeight: "900", color: c.ink }}>{shownName}</Text>
+            {!!line && <Muted>{line}</Muted>}
+            <Muted>{email}</Muted>
+          </View>
+        </View>
+        {isPlayer && <Button label={t("Edit profile")} onPress={() => setOpen("edit")} />}
       </Card>
+
+      <Label>{t("My ATHLETE-XCEL")}</Label>
+      <Card style={{ padding: 0, gap: 0 }}>
+        {isPlayer && <ListRow first title={t("My player passport")} text={t("How clubs and scouts see you.")} onPress={() => Linking.openURL(`${SITE_URL}/player/profile`)} external />}
+        <ListRow first={!isPlayer} title={t("My fields")} text={t("The pitches you marked, for the heat map and the replay.")} onPress={() => setOpen("fields")} />
+      </Card>
+
+      <Label>{t("Settings")}</Label>
+      <Card>
+        <Text style={{ fontSize: 15, fontWeight: "800", color: c.ink }}>{t("Theme")}</Text>
+        <ThemeChoice />
+        <Muted>{t("The app follows the language of your phone (Dutch, French or English).")}</Muted>
+      </Card>
+      <Card style={{ padding: 0, gap: 0 }}>
+        {rows.map((row, index) => (
+          <ListRow key={row.part} first={index === 0} title={row.title} text={row.text} onPress={() => setOpen(row.part)} />
+        ))}
+      </Card>
+      <Card style={{ padding: 0, gap: 0 }}>
+        <ListRow first title={t("Privacy policy")} onPress={() => Linking.openURL(`${SITE_URL}/privacy`)} external />
+        <ListRow title={t("Terms of use")} onPress={() => Linking.openURL(`${SITE_URL}/terms`)} external />
+      </Card>
+      <Button label={t("Sign out")} onPress={() => supabase.auth.signOut()} secondary />
     </Page>
   );
 }

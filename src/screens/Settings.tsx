@@ -24,69 +24,60 @@ import { t } from "../i18n";
  * (account, notifications, public profile, password, plan, your data,
  * help), in short pages that fit a phone.
  */
-type Part = "menu" | "account" | "notifications" | "public" | "security" | "plan" | "data" | "help";
+export type SettingsPart = "account" | "notifications" | "public" | "security" | "plan" | "data" | "help";
 
-export default function Settings({ userId, email, role }: { userId: string; email: string; role: string | null }) {
-  const [part, setPart] = useState<Part>("menu");
-  const back = () => setPart("menu");
-  if (part === "account") return <Account email={email} role={role} userId={userId} onBack={back} />;
-  if (part === "notifications") return <Notifications userId={userId} onBack={back} />;
-  if (part === "public") return <PublicPage userId={userId} onBack={back} />;
-  if (part === "security") return <Security onBack={back} />;
-  if (part === "plan") return <Plan onBack={back} />;
-  if (part === "data") return <MyData userId={userId} onBack={back} />;
-  if (part === "help") return <Help userId={userId} onBack={back} />;
-  return <Menu role={role} onOpen={setPart} />;
+/* One settings page; Profile shows the list that leads here. */
+export default function SettingsPage({ part, userId, email, role, onBack }: { part: SettingsPart; userId: string; email: string; role: string | null; onBack: () => void }) {
+  if (part === "account") return <Account email={email} role={role} userId={userId} onBack={onBack} />;
+  if (part === "notifications") return <Notifications userId={userId} onBack={onBack} />;
+  if (part === "public") return <PublicPage userId={userId} onBack={onBack} />;
+  if (part === "security") return <Security onBack={onBack} />;
+  if (part === "plan") return <Plan onBack={onBack} />;
+  if (part === "data") return <MyData userId={userId} onBack={onBack} />;
+  return <Help userId={userId} onBack={onBack} />;
 }
 
-function Menu({ role, onOpen }: { role: string | null; onOpen: (part: Part) => void }) {
-  const { mode, setMode } = useTheme();
-  const rows: { part: Part; title: string; text: string }[] = [
+export function settingsRows(role: string | null): { part: SettingsPart; title: string; text: string }[] {
+  return [
     { part: "account", title: t("Account"), text: t("Basic information about your ATHLETE-XCEL account.") },
     { part: "notifications", title: t("Notifications"), text: t("Choose how ATHLETE-XCEL keeps you informed.") },
-    ...(role === "player" ? [{ part: "public" as Part, title: t("Public profile"), text: t("One link for scouts and coaches.") }] : []),
+    ...(role === "player" ? [{ part: "public" as SettingsPart, title: t("Public profile"), text: t("One link for scouts and coaches.") }] : []),
     { part: "security", title: t("Password and security"), text: t("Change your password or log out everywhere.") },
     { part: "plan", title: t("Subscription"), text: t("View your plan and subscription details") },
     { part: "data", title: t("Your data"), text: t("Download your data or delete your account.") },
     { part: "help", title: t("Help"), text: t("Questions about the app, or report a problem.") },
   ];
+}
+
+export function ThemeChoice() {
+  const { mode, setMode } = useTheme();
   return (
-    <Page>
-      <Card>
-        <Label>{t("Theme")}</Label>
-        <Choice<ThemeMode>
-          options={[
-            { value: "system", label: t("Automatic") },
-            { value: "light", label: t("Light") },
-            { value: "dark", label: t("Dark") },
-          ]}
-          value={mode}
-          onChange={setMode}
-        />
-        <Muted>{t("The app follows the language of your phone (Dutch, French or English).")}</Muted>
-      </Card>
-      {rows.map((row) => (
-        <Row key={row.part} title={row.title} text={row.text} onPress={() => onOpen(row.part)} />
-      ))}
-      <Row title={t("Privacy policy")} onPress={() => Linking.openURL(`${SITE_URL}/privacy`)} external />
-      <Row title={t("Terms of use")} onPress={() => Linking.openURL(`${SITE_URL}/terms`)} external />
-      <Button label={t("Sign out")} onPress={() => supabase.auth.signOut()} secondary />
-    </Page>
+    <Choice<ThemeMode>
+      options={[
+        { value: "system", label: t("Automatic") },
+        { value: "light", label: t("Light") },
+        { value: "dark", label: t("Dark") },
+      ]}
+      value={mode}
+      onChange={setMode}
+    />
   );
 }
 
-function Row({ title, text, onPress, external }: { title: string; text?: string; onPress: () => void; external?: boolean }) {
+/* A row in a grouped list: title, a short line, and an arrow. */
+export function ListRow({ title, text, onPress, external, first }: { title: string; text?: string; onPress: () => void; external?: boolean; first?: boolean }) {
   const { c } = useTheme();
   return (
-    <Card onPress={onPress}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Strong>{title}</Strong>
-          {!!text && <Muted>{text}</Muted>}
-        </View>
-        <Text style={{ fontSize: 20, color: c.muted }}>{external ? "↗" : "›"}</Text>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.line, opacity: pressed ? 0.6 : 1 })}
+    >
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ fontSize: 15, fontWeight: "800", color: c.ink }}>{title}</Text>
+        {!!text && <Muted>{text}</Muted>}
       </View>
-    </Card>
+      <Text style={{ fontSize: 20, color: c.muted }}>{external ? "↗" : "›"}</Text>
+    </Pressable>
   );
 }
 

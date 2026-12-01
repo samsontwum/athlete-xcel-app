@@ -11,6 +11,7 @@ import Login from "./src/screens/Login";
 import Home from "./src/screens/Home";
 import Vest from "./src/screens/Vest";
 import Stats from "./src/screens/Stats";
+import Awards from "./src/screens/Awards";
 import SessionDetail from "./src/screens/SessionDetail";
 import Profile from "./src/screens/Profile";
 import CheckIn from "./src/screens/CheckIn";
@@ -18,7 +19,7 @@ import { t } from "./src/i18n";
 
 /*
  * ATHLETE-XCEL app: the player side of the platform. Start screen and
- * sign in, then four tabs: Home, Vest, Statistics and Profile.
+ * sign in, then five tabs: Home, Vest, Statistics, Awards and Profile.
  */
 export default function App() {
   return (
@@ -55,7 +56,7 @@ function Root() {
   );
 }
 
-type Tab = "home" | "vest" | "stats" | "profile";
+type Tab = "home" | "vest" | "stats" | "awards" | "profile";
 
 function SignedIn({ session }: { session: Session }) {
   const { c } = useTheme();
@@ -96,6 +97,7 @@ function SignedIn({ session }: { session: Session }) {
     { id: "home", label: t("Home") },
     { id: "vest", label: t("Vest") },
     { id: "stats", label: t("Statistics") },
+    { id: "awards", label: t("Awards") },
     { id: "profile", label: t("Profile") },
   ];
 
@@ -121,6 +123,7 @@ function SignedIn({ session }: { session: Session }) {
         )}
         {openSession === null && tab === "vest" && <Vest myVest={myVest} onMyVest={setMyVest} onUploaded={refresh} openMine={openMine} canUpload={role === "player"} />}
         {openSession === null && tab === "stats" && <Stats rows={rows} error={rowsError} onOpen={setOpenSession} />}
+        {openSession === null && tab === "awards" && <Awards userId={session.user.id} rows={rows} error={rowsError} isPlayer={role === "player"} />}
         {openSession === null && tab === "profile" && <Profile userId={session.user.id} name={name} email={session.user.email ?? ""} role={role} onName={setName} />}
       </View>
       <View style={{ flexDirection: "row", borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card }}>
@@ -133,7 +136,7 @@ function SignedIn({ session }: { session: Session }) {
                 setTab(item.id);
               }} style={{ flex: 1, alignItems: "center", paddingTop: 10, paddingBottom: 8 }}>
               <View style={{ width: 22, height: 3, borderRadius: 2, backgroundColor: on ? c.green : "transparent", marginBottom: 6 }} />
-              <Text style={{ fontSize: 12, fontWeight: on ? "900" : "600", color: on ? c.green : c.muted }}>{item.label}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontSize: 12, fontWeight: on ? "900" : "600", color: on ? c.green : c.muted, paddingHorizontal: 2 }}>{item.label}</Text>
             </Pressable>
           );
         })}
