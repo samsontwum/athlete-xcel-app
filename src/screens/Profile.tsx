@@ -13,24 +13,27 @@ type Part = "me" | "fields" | "settings";
 export default function Profile({ userId, name, email, isPlayer, onName }: { userId: string; name: string; email: string; isPlayer: boolean; onName: (name: string) => void }) {
   const [part, setPart] = useState<Part>("me");
   const [editing, setEditing] = useState(false);
+  const [marking, setMarking] = useState(false);
   if (editing) return <ProfileEdit userId={userId} onBack={() => setEditing(false)} onSaved={onName} />;
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ paddingHorizontal: 20, paddingTop: 20, gap: 12 }}>
-        <Title>{t("Profile")}</Title>
-        <Choice<Part>
-          options={[
-            { value: "me", label: t("Me") },
-            { value: "fields", label: t("My fields") },
-            { value: "settings", label: t("Settings") },
-          ]}
-          value={part}
-          onChange={setPart}
-        />
-      </View>
+      {!marking && (
+        <View style={{ paddingHorizontal: 20, paddingTop: 20, gap: 12 }}>
+          <Title>{t("Profile")}</Title>
+          <Choice<Part>
+            options={[
+              { value: "me", label: t("Me") },
+              { value: "fields", label: t("My fields") },
+              { value: "settings", label: t("Settings") },
+            ]}
+            value={part}
+            onChange={setPart}
+          />
+        </View>
+      )}
       <View style={{ flex: 1 }}>
         {part === "me" && <Me name={name} email={email} isPlayer={isPlayer} onEdit={() => setEditing(true)} />}
-        {part === "fields" && <Fields />}
+        {part === "fields" && <Fields onMarking={setMarking} />}
         {part === "settings" && <Settings />}
       </View>
     </View>

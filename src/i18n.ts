@@ -292,6 +292,8 @@ const NL: Record<string, string> = {
   "e.g. Play professionally in Europe and for the national team.": "bv. Profvoetballer worden in Europa en voor de nationale ploeg spelen.",
   "e.g. Striker": "bv. Spits",
   "e.g. Winger": "bv. Flankspeler",
+  "Map": "Kaart",
+  "Corner {n} of 4: {corner}": "Hoek {n} van 4: {corner}",
 };
 
 const FR: Record<string, string> = {
@@ -579,6 +581,8 @@ const FR: Record<string, string> = {
   "e.g. Play professionally in Europe and for the national team.": "p. ex. Devenir professionnel en Europe et jouer pour l'équipe nationale.",
   "e.g. Striker": "p. ex. Attaquant",
   "e.g. Winger": "p. ex. Ailier",
+  "Map": "Carte",
+  "Corner {n} of 4: {corner}": "Coin {n} sur 4 : {corner}",
 };
 
 const lang: Lang = (() => {

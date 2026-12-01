@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Keyboard, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import MapView, { Marker, Polygon, type Region } from "react-native-maps";
 import * as Location from "expo-location";
 import { frameOf, loadFields, makeField, saveFields, sizeProblem, LENGTH_RANGE, WIDTH_RANGE, type Corners, type Field, type LatLon } from "../fields";
 import { useTheme } from "../theme";
-import { Back, Button, Card, ErrorText, Input, Label, Muted, Page, Strong, Title } from "../ui";
+import { Back, Button, Card, ErrorText, Input, Muted, Page, Strong, Title } from "../ui";
 import { t } from "../i18n";
 import { searchPlaces, type Place } from "../placeSearch";
 import { loadMyVest } from "../myVest";
@@ -15,9 +15,15 @@ import { VestConnection } from "../vest";
  * tapping its four corners in order, then a name. Like "Mark on the map"
  * in the Action Tracer app.
  */
-export default function Fields({ onBack }: { onBack?: () => void }) {
+export default function Fields({ onBack, onMarking }: { onBack?: () => void; onMarking?: (marking: boolean) => void }) {
   const [fields, setFields] = useState<Field[] | null>(null);
   const [editing, setEditing] = useState(false);
+
+  // While marking, the map gets the whole screen: the parent hides its header.
+  useEffect(() => {
+    onMarking?.(editing);
+    return () => onMarking?.(false);
+  }, [editing, onMarking]);
 
   useEffect(() => {
     loadFields().then(setFields);
@@ -189,135 +195,156 @@ function MarkField({ onCancel, onSave }: { onCancel: () => void; onSave: (field:
     error: t("The vest could not be reached. Turn it on and close the Action Tracer app."),
   };
 
+  const panel = { backgroundColor: c.card, borderColor: c.line, borderWidth: 1, shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } } as const;
+
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ padding: 16, paddingBottom: 8, gap: 8 }}>
-        <Back onPress={onCancel} />
-        <Title>{t("New field")}</Title>
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          {(["map", "vest"] as const).map((value) => {
-            const on = mode === value;
-            return (
-              <Pressable
-                key={value}
-                onPress={() => (value === "vest" ? connectVest() : setMode("map"))}
-                style={{ flex: 1, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: c.green, backgroundColor: on ? c.green : "transparent", alignItems: "center" }}
-              >
-                <Text style={{ color: on ? c.onGreen : c.green, fontWeight: "800", fontSize: 13 }}>{value === "map" ? t("On the map") : t("With the vest")}</Text>
-              </Pressable>
-            );
-          })}
+      <MapView
+        ref={map}
+        style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
+        mapType="satellite"
+        initialRegion={initial}
+        showsUserLocation
+        rotateEnabled={false}
+        pitchEnabled={false}
+        maxZoomLevel={21}
+        onPress={(event) => {
+          Keyboard.dismiss();
+          setPlaces(null);
+          if (mode === "map") addPoint(event.nativeEvent.coordinate);
+        }}
+      >
+        {points.length >= 2 && <Polygon coordinates={points} strokeColor="#ffffff" strokeWidth={2} fillColor="rgba(11,122,68,0.25)" />}
+        {points.map((point, index) => (
+          <Marker
+            key={KEYS[index]}
+            coordinate={point}
+            draggable
+            pinColor={index < 2 ? "#0b7a44" : "#e0b34a"}
+            title={t(STEPS[index])}
+            onDragEnd={(event) => setPoints((list) => list.map((p, i) => (i === index ? event.nativeEvent.coordinate : p)))}
+          />
+        ))}
+      </MapView>
+
+      {mode === "map" && step < 4 && (
+        <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
+          <View style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+            <View style={{ position: "absolute", width: 44, height: 2, backgroundColor: "#ffffff" }} />
+            <View style={{ position: "absolute", width: 2, height: 44, backgroundColor: "#ffffff" }} />
+            <View style={{ width: 10, height: 10, borderRadius: 5, borderWidth: 2, borderColor: "#e0b34a" }} />
+          </View>
+        </View>
+      )}
+
+      {/* Top: back, map or vest, and the search (only before the first corner). */}
+      <View style={{ position: "absolute", left: 12, right: 12, top: 10, gap: 8 }}>
+        <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+          <Pressable onPress={onCancel} hitSlop={8} style={[panel, { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9 }]}>
+            <Text style={{ color: c.green, fontWeight: "800" }}>← {t("Back")}</Text>
+          </Pressable>
+          <View style={{ flex: 1 }} />
+          <View style={[panel, { flexDirection: "row", borderRadius: 999, padding: 3 }]}>
+            {(["map", "vest"] as const).map((value) => {
+              const on = mode === value;
+              return (
+                <Pressable
+                  key={value}
+                  onPress={() => (value === "vest" ? connectVest() : setMode("map"))}
+                  style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: on ? c.green : "transparent" }}
+                >
+                  <Text style={{ color: on ? c.onGreen : c.green, fontWeight: "800", fontSize: 13 }}>{value === "map" ? t("Map") : t("Vest")}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
         {mode === "map" && step === 0 && (
-          <View style={{ gap: 6 }}>
-            <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-              <View style={{ flex: 1 }}>
-                <Input placeholder={t("Search a club, sports park or address")} value={query} onChangeText={setQuery} returnKeyType="search" onSubmitEditing={search} autoCorrect={false} />
-              </View>
-              <Pressable onPress={search} disabled={query.trim().length < 3 || searching} style={{ paddingHorizontal: 14, paddingVertical: 12, borderRadius: 12, backgroundColor: c.green, opacity: query.trim().length < 3 ? 0.5 : 1 }}>
-                {searching ? <ActivityIndicator color={c.onGreen} /> : <Text style={{ color: c.onGreen, fontWeight: "800" }}>{t("Search")}</Text>}
+          <View style={[panel, { borderRadius: 14, overflow: "hidden" }]}>
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <TextInput
+                placeholder={t("Search a club, sports park or address")}
+                placeholderTextColor={c.muted}
+                value={query}
+                onChangeText={setQuery}
+                returnKeyType="search"
+                onSubmitEditing={search}
+                autoCorrect={false}
+                style={{ flex: 1, color: c.ink, fontSize: 15, paddingHorizontal: 14, paddingVertical: 11 }}
+              />
+              <Pressable onPress={search} disabled={query.trim().length < 3 || searching} style={{ paddingHorizontal: 14, paddingVertical: 11, opacity: query.trim().length < 3 ? 0.4 : 1 }}>
+                {searching ? <ActivityIndicator color={c.green} /> : <Text style={{ color: c.green, fontWeight: "800" }}>{t("Search")}</Text>}
               </Pressable>
             </View>
-            {places?.length === 0 && <Muted>{t("Nothing found. Try the town or the street of the ground.")}</Muted>}
-            {!!places?.length &&
-              places.map((place, index) => (
-                <Pressable key={`${place.latitude},${place.longitude},${index}`} onPress={() => goTo(place)} style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.line }}>
-                  <Strong>{place.label}</Strong>
-                  {!!place.detail && <Muted>{place.detail}</Muted>}
-                </Pressable>
-              ))}
-          </View>
-        )}
-        <View style={{ flexDirection: "row", gap: 6 }}>
-          {STEPS.map((label, index) => (
-            <View
-              key={label}
-              style={{ flex: 1, paddingVertical: 6, borderRadius: 999, alignItems: "center", backgroundColor: index < step ? c.green : "transparent", borderWidth: 1, borderColor: index === step ? c.green : c.line }}
-            >
-              <Text style={{ fontSize: 11, fontWeight: "800", color: index < step ? c.onGreen : index === step ? c.green : c.muted }}>{t(label)}</Text>
-            </View>
-          ))}
-        </View>
-      </View>
-
-      <View style={{ flex: 1 }}>
-        <MapView
-          ref={map}
-          style={{ flex: 1 }}
-          mapType="satellite"
-          initialRegion={initial}
-          showsUserLocation
-          rotateEnabled={false}
-          pitchEnabled={false}
-          maxZoomLevel={21}
-          onPress={(event) => mode === "map" && addPoint(event.nativeEvent.coordinate)}
-        >
-          {points.length >= 2 && <Polygon coordinates={points} strokeColor="#ffffff" strokeWidth={2} fillColor="rgba(11,122,68,0.25)" />}
-          {points.map((point, index) => (
-            <Marker
-              key={KEYS[index]}
-              coordinate={point}
-              draggable
-              pinColor={index < 2 ? "#0b7a44" : "#e0b34a"}
-              title={t(STEPS[index])}
-              onDragEnd={(event) => setPoints((list) => list.map((p, i) => (i === index ? event.nativeEvent.coordinate : p)))}
-            />
-          ))}
-        </MapView>
-        {mode === "map" && step < 4 && (
-          <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
-            <View style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
-              <View style={{ position: "absolute", width: 44, height: 2, backgroundColor: "#ffffff" }} />
-              <View style={{ position: "absolute", width: 2, height: 44, backgroundColor: "#ffffff" }} />
-              <View style={{ width: 10, height: 10, borderRadius: 5, borderWidth: 2, borderColor: "#e0b34a" }} />
-            </View>
-          </View>
-        )}
-      </View>
-
-      <View style={{ padding: 16, gap: 8 }}>
-        {step < 4 && mode === "map" && (
-          <>
-            <Muted>{t("Zoom in and move the map until the cross is on the corner: {corner}.", { corner })}</Muted>
-            <Button label={t("Set corner here: {corner}", { corner })} onPress={setHereFromCross} />
-          </>
-        )}
-        {step < 4 && mode === "vest" && (
-          <>
-            <Muted>{vestText[vestState]}</Muted>
-            <Button
-              label={vestState === "measuring" ? t("Measuring…") : t("I am on the corner: {corner}", { corner })}
-              onPress={measureCorner}
-              disabled={vestState !== "ready" && vestState !== "nofix"}
-            />
-          </>
-        )}
-        {step < 4 && <Muted>{t("Top left and top right are one goal line (green pins); the other two are the opposite goal line. You can drag a pin to move it.")}</Muted>}
-        {frame && (
-          <Card>
-            <Label>{t("Size")}</Label>
-            <Strong>
-              {Math.round(frame.lengthM)} × {Math.round(frame.widthM)} m
-            </Strong>
-            {problem && (
-              <ErrorText>
-                {problem === "length"
-                  ? t("The length must be between {min} and {max} m.", { min: LENGTH_RANGE[0], max: LENGTH_RANGE[1] })
-                  : t("The width must be between {min} and {max} m.", { min: WIDTH_RANGE[0], max: WIDTH_RANGE[1] })}
-              </ErrorText>
+            {places?.length === 0 && (
+              <View style={{ paddingHorizontal: 14, paddingBottom: 10 }}>
+                <Muted>{t("Nothing found. Try the town or the street of the ground.")}</Muted>
+              </View>
             )}
-          </Card>
+            {!!places?.length && (
+              <ScrollView style={{ maxHeight: 220 }} keyboardShouldPersistTaps="handled">
+                {places.map((place, index) => (
+                  <Pressable key={`${place.latitude},${place.longitude},${index}`} onPress={() => goTo(place)} style={{ paddingHorizontal: 14, paddingVertical: 9, borderTopWidth: 1, borderTopColor: c.line }}>
+                    <Strong>{place.label}</Strong>
+                    {!!place.detail && <Muted>{place.detail}</Muted>}
+                  </Pressable>
+                ))}
+              </ScrollView>
+            )}
+          </View>
         )}
-        {corners && !problem && <Input placeholder={t("Name of the field, e.g. Main pitch Knesselare")} value={name} onChangeText={setName} maxLength={60} />}
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <View style={{ flex: 1 }}>
-            <Button label={t("Undo")} onPress={() => setPoints((list) => list.slice(0, -1))} disabled={!points.length} secondary />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button label={t("Save")} onPress={() => corners && onSave(makeField(name, corners))} disabled={!corners || !!problem || !name.trim()} />
-          </View>
-        </View>
       </View>
+
+      {/* Bottom: one small panel with the step, the action and, at the end, the name. */}
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ position: "absolute", left: 12, right: 12, bottom: 12 }}>
+        <View style={[panel, { borderRadius: 18, padding: 14, gap: 8 }]}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <View style={{ flexDirection: "row", gap: 5 }}>
+              {STEPS.map((label, index) => (
+                <View
+                  key={label}
+                  style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: index < step ? (index < 2 ? c.green : "#e0b34a") : "transparent", borderWidth: 1.5, borderColor: index === step ? c.green : index < step ? "transparent" : c.line }}
+                />
+              ))}
+            </View>
+            <Text style={{ flex: 1, fontSize: 15, fontWeight: "800", color: c.ink }}>
+              {step < 4 ? t("Corner {n} of 4: {corner}", { n: step + 1, corner }) : frame ? `${Math.round(frame.lengthM)} × ${Math.round(frame.widthM)} m` : ""}
+            </Text>
+            {!!points.length && (
+              <Pressable onPress={() => setPoints((list) => list.slice(0, -1))} hitSlop={8}>
+                <Text style={{ color: c.green, fontWeight: "800" }}>{t("Undo")}</Text>
+              </Pressable>
+            )}
+          </View>
+
+          {step === 0 && <Muted>{t("Top left and top right are one goal line (green pins); the other two are the opposite goal line. You can drag a pin to move it.")}</Muted>}
+          {step < 4 && mode === "map" && <Button label={t("Set corner here: {corner}", { corner })} onPress={setHereFromCross} />}
+          {step < 4 && mode === "vest" && (
+            <>
+              {!!vestText[vestState] && <Muted>{vestText[vestState]}</Muted>}
+              <Button
+                label={vestState === "measuring" ? t("Measuring…") : t("I am on the corner: {corner}", { corner })}
+                onPress={measureCorner}
+                disabled={vestState !== "ready" && vestState !== "nofix"}
+              />
+            </>
+          )}
+
+          {problem && (
+            <ErrorText>
+              {problem === "length"
+                ? t("The length must be between {min} and {max} m.", { min: LENGTH_RANGE[0], max: LENGTH_RANGE[1] })
+                : t("The width must be between {min} and {max} m.", { min: WIDTH_RANGE[0], max: WIDTH_RANGE[1] })}
+            </ErrorText>
+          )}
+          {corners && !problem && (
+            <>
+              <Input placeholder={t("Name of the field, e.g. Main pitch Knesselare")} value={name} onChangeText={setName} maxLength={60} returnKeyType="done" />
+              <Button label={t("Save")} onPress={() => corners && onSave(makeField(name, corners))} disabled={!name.trim()} />
+            </>
+          )}
+        </View>
+      </KeyboardAvoidingView>
     </View>
   );
 }
