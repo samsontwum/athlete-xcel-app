@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { Linking, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { Button, Card, Label, Muted, Page, Stat, Strong, Title, Brand } from "../ui";
 import { isTraining, type SessionRow } from "../sessions";
 import { loadBattery, type BatteryReading, type MyVest } from "../myVest";
 import { loadGoal } from "../goal";
 import { goalText, goalValue, type WeeklyGoal } from "../shared/weeklyGoal";
 import { useTheme } from "../theme";
-import { SITE_URL } from "../supabase";
 import { formatDate, locale, t } from "../i18n";
 
 /* Home: your vest and its battery, the goal of the week, your last session. */
@@ -18,6 +17,7 @@ export default function Home({
   rows,
   onReadVest,
   onFindVest,
+  onOpenSession,
 }: {
   isPlayer: boolean;
   onCheckIn: () => void;
@@ -26,6 +26,7 @@ export default function Home({
   rows: SessionRow[] | null;
   onReadVest: () => void;
   onFindVest: () => void;
+  onOpenSession: (id: number) => void;
 }) {
   const [battery, setBattery] = useState<BatteryReading | null>(null);
   const [goal, setGoal] = useState<{ goal: WeeklyGoal; periodWeeks: number } | null>(null);
@@ -94,11 +95,7 @@ export default function Home({
               <Stat label={t("Minutes")} value={last.minutes_played === null ? "–" : String(last.minutes_played)} />
               <Stat label={t("Sprint distance")} value={last.sprint_distance_km === null ? "–" : Number(last.sprint_distance_km).toFixed(2)} unit="km" />
             </View>
-            <Button
-              label={t("Full analysis on the platform")}
-              onPress={() => Linking.openURL(`${SITE_URL}/player/session?id=${last.id}`)}
-              secondary
-            />
+            <Button label={t("View the analysis")} onPress={() => onOpenSession(last.id)} secondary />
           </>
         )}
       </Card>

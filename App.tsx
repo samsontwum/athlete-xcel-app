@@ -11,6 +11,7 @@ import Login from "./src/screens/Login";
 import Home from "./src/screens/Home";
 import Vest from "./src/screens/Vest";
 import Stats from "./src/screens/Stats";
+import SessionDetail from "./src/screens/SessionDetail";
 import Profile from "./src/screens/Profile";
 import CheckIn from "./src/screens/CheckIn";
 import { t } from "./src/i18n";
@@ -66,6 +67,7 @@ function SignedIn({ session }: { session: Session }) {
   const [rowsError, setRowsError] = useState("");
   const [openMine, setOpenMine] = useState(0);
   const [checkIn, setCheckIn] = useState(false);
+  const [openSession, setOpenSession] = useState<number | null>(null);
 
   const refresh = useCallback(() => {
     loadMySessions(session.user.id)
@@ -100,8 +102,9 @@ function SignedIn({ session }: { session: Session }) {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
-        {tab === "home" && checkIn && <CheckIn userId={session.user.id} onBack={() => setCheckIn(false)} />}
-        {tab === "home" && !checkIn && (
+        {openSession !== null && <SessionDetail id={openSession} onBack={() => setOpenSession(null)} />}
+        {openSession === null && tab === "home" && checkIn && <CheckIn userId={session.user.id} onBack={() => setCheckIn(false)} />}
+        {openSession === null && tab === "home" && !checkIn && (
           <Home
             isPlayer={role === "player"}
             onCheckIn={() => setCheckIn(true)}
@@ -113,11 +116,12 @@ function SignedIn({ session }: { session: Session }) {
               setTab("vest");
             }}
             onFindVest={() => setTab("vest")}
+            onOpenSession={setOpenSession}
           />
         )}
-        {tab === "vest" && <Vest myVest={myVest} onMyVest={setMyVest} onUploaded={refresh} openMine={openMine} canUpload={role === "player"} />}
-        {tab === "stats" && <Stats rows={rows} error={rowsError} />}
-        {tab === "profile" && <Profile userId={session.user.id} name={name} email={session.user.email ?? ""} role={role} onName={setName} />}
+        {openSession === null && tab === "vest" && <Vest myVest={myVest} onMyVest={setMyVest} onUploaded={refresh} openMine={openMine} canUpload={role === "player"} />}
+        {openSession === null && tab === "stats" && <Stats rows={rows} error={rowsError} onOpen={setOpenSession} />}
+        {openSession === null && tab === "profile" && <Profile userId={session.user.id} name={name} email={session.user.email ?? ""} role={role} onName={setName} />}
       </View>
       <View style={{ flexDirection: "row", borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card }}>
         {tabs.map((item) => {
@@ -125,6 +129,7 @@ function SignedIn({ session }: { session: Session }) {
           return (
             <Pressable key={item.id} onPress={() => {
                 setOpenMine(0);
+                setOpenSession(null);
                 setTab(item.id);
               }} style={{ flex: 1, alignItems: "center", paddingTop: 10, paddingBottom: 8 }}>
               <View style={{ width: 22, height: 3, borderRadius: 2, backgroundColor: on ? c.green : "transparent", marginBottom: 6 }} />

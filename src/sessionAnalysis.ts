@@ -1,0 +1,70 @@
+import { supabase } from "./supabase";
+import { parseHeatmap, parseIntensity, parseSprints, parseTrack, parseZones, type HeatmapView, type IntensityView, type SprintsView, type TrackView, type ZonesView } from "./shared/trackViews";
+import { isDirection, parseHalves, type AttackDirection, type HalvesView } from "./shared/pitchHalves";
+
+/*
+ * One session with its charts, read like the website's session analysis
+ * (components/SessionAnalysis and SessionCharts): the numbers from
+ * performance_data, the charts from session_track_views, the route from
+ * session_replay (only the player and the staff of his club may load it).
+ */
+export type AnalysisRow = {
+  id: number;
+  player_id: string;
+  match_date: string | null;
+  session_type: string | null;
+  minutes_played: number | null;
+  distance_km: number | null;
+  high_intensity_distance_km: number | null;
+  sprint_distance_km: number | null;
+  top_speed_kmh: number | null;
+  accelerations: number | null;
+  decelerations: number | null;
+  source: string | null;
+  origin: string | null;
+  review_status: string | null;
+  opponent: string | null;
+  attack_direction: string | null;
+};
+
+export type Views = {
+  heatmap: HeatmapView | null;
+  intensity: IntensityView | null;
+  sprints: SprintsView | null;
+  zones: ZonesView | null;
+  halves: HalvesView | null;
+  direction: AttackDirection | null;
+};
+
+export async function loadAnalysis(id: number): Promise<{ row: AnalysisRow; views: Views } | null> {
+  const [session, charts] = await Promise.all([
+    supabase
+      .from("performance_data")
+      .select(
+        "id, player_id, match_date, session_type, minutes_played, distance_km, high_intensity_distance_km, sprint_distance_km, top_speed_kmh, accelerations, decelerations, source, origin, review_status, opponent, attack_direction"
+      )
+      .eq("id", id)
+      .maybeSingle(),
+    supabase.from("session_track_views").select("heatmap, intensity, sprints, zones, halves").eq("session_id", id).maybeSingle(),
+  ]);
+  if (session.error) throw session.error;
+  const row = session.data as AnalysisRow | null;
+  if (!row) return null;
+  const data = charts.data as Record<string, unknown> | null;
+  return {
+    row,
+    views: {
+      heatmap: parseHeatmap(data?.heatmap),
+      intensity: parseIntensity(data?.intensity),
+      sprints: parseSprints(data?.sprints),
+      zones: parseZones(data?.zones),
+      halves: row.session_type !== "training" ? parseHalves(data?.halves) : null,
+      direction: isDirection(row.attack_direction) ? row.attack_direction : null,
+    },
+  };
+}
+
+export async function loadReplay(id: number): Promise<TrackView | null> {
+  const { data, error } = await supabase.rpc("session_replay", { check_session: id });
+  return error ? null : parseTrack(data);
+}

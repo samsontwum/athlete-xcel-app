@@ -10,7 +10,7 @@ import { formatDate, locale, t } from "../i18n";
  * year and all time, matches and trainings apart, with personal records
  * and kilometres per month.
  */
-export default function Stats({ rows, error }: { rows: SessionRow[] | null; error: string }) {
+export default function Stats({ rows, error, onOpen }: { rows: SessionRow[] | null; error: string; onOpen: (id: number) => void }) {
   const { c } = useTheme();
   const [period, setPeriod] = useState<Period>("month");
   const [kind, setKind] = useState<Kind>("match");
@@ -19,6 +19,7 @@ export default function Stats({ rows, error }: { rows: SessionRow[] | null; erro
   const numbers = useMemo(() => summary(chosen.filter((row) => inPeriod(row, period))), [chosen, period]);
   const records = useMemo(() => summary(chosen), [chosen]);
   const months = useMemo(() => perMonth(chosen), [chosen]);
+  const list = useMemo(() => chosen.filter((row) => inPeriod(row, period)).slice(0, 40), [chosen, period]);
   const maxKm = Math.max(1, ...months.map((m) => m.km));
   const one = (value: number) => value.toFixed(1).replace(".", locale === "en-GB" ? "." : ",");
 
@@ -54,6 +55,29 @@ export default function Stats({ rows, error }: { rows: SessionRow[] | null; erro
             <Stat label={t("High intensity")} value={one(numbers.highIntensityKm)} unit="km" />
             <Stat label={t("Top speed")} value={numbers.topSpeed ? one(numbers.topSpeed.value) : "–"} unit="km/h" />
           </View>
+
+          <Section>{kind === "match" ? t("My matches") : t("My trainings")}</Section>
+          {list.length === 0 && <Muted>{t("No sessions yet")}</Muted>}
+          {list.map((row) => (
+            <Card key={row.id} onPress={() => onOpen(row.id)}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Strong>{formatDate(row.match_date, { weekday: "short", day: "numeric", month: "short" })}</Strong>
+                  <Muted>
+                    {[
+                      row.distance_km !== null ? `${one(Number(row.distance_km))} km` : null,
+                      row.top_speed_kmh !== null ? `${one(Number(row.top_speed_kmh))} km/h` : null,
+                      row.minutes_played ? `${row.minutes_played} min` : null,
+                      row.opponent ? t("against {opponent}", { opponent: row.opponent }) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </Muted>
+                </View>
+                <Text style={{ fontSize: 20, color: c.muted }}>›</Text>
+              </View>
+            </Card>
+          ))}
 
           <Section>{t("Personal records")}</Section>
           <Card>
