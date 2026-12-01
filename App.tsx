@@ -102,7 +102,7 @@ function SignedIn({ session }: { session: Session }) {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
-        {openSession !== null && <SessionDetail id={openSession} onBack={() => setOpenSession(null)} />}
+        {openSession !== null && <SessionDetail id={openSession} userId={session.user.id} onBack={() => setOpenSession(null)} />}
         {openSession === null && tab === "home" && checkIn && <CheckIn userId={session.user.id} onBack={() => setCheckIn(false)} />}
         {openSession === null && tab === "home" && !checkIn && (
           <Home

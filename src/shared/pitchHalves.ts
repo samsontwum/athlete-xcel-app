@@ -1,6 +1,6 @@
+/* Copied from the website (lib/pitchHalves.ts); keep the two the same. */
 import type { HeatmapView } from "./trackViews";
-
-/* Copied from the website (lib/pitchHalves.ts), the part the app needs. */
+import { positionGroup } from "./positions";
 
 /*
  * The heat map of each half of a match (session_track_views.halves, see
@@ -107,4 +107,100 @@ export function alignedHeatmap(view: HalvesView, direction: AttackDirection): He
 /** One half as drawn (to choose the direction on). */
 export function halfHeatmap(view: HalvesView, index: 0 | 1): HeatmapView {
   return { columns: view.columns, rows: view.rows, lengthM: view.lengthM, widthM: view.widthM, sampleSeconds: 1, cells: view.halves[index].cells };
+}
+
+export type ZoneShares = {
+  minutes: [number, number];
+  ownThird: number;
+  middleThird: number;
+  attackingThird: number;
+  ownBox: number;
+  opponentBox: number;
+  left: number;
+  centre: number;
+  right: number;
+};
+
+/** Share of the time on the pitch (both halves) per zone, in percent, with the team attacking to the right. */
+export function zoneShares(view: HalvesView, direction: AttackDirection): ZoneShares {
+  let own = 0;
+  let middle = 0;
+  let attacking = 0;
+  let ownBox = 0;
+  let opponentBox = 0;
+  let left = 0;
+  let centre = 0;
+  let right = 0;
+  view.halves.forEach((half, index) => {
+    const toRight = !turnHalf(index as 0 | 1, direction);
+    // Attacking to the right: the left end is his own goal and the top is his left flank.
+    own += toRight ? half.along[0] : half.along[2];
+    middle += half.along[1];
+    attacking += toRight ? half.along[2] : half.along[0];
+    ownBox += toRight ? half.boxes[0] : half.boxes[1];
+    opponentBox += toRight ? half.boxes[1] : half.boxes[0];
+    left += toRight ? half.across[0] : half.across[2];
+    centre += half.across[1];
+    right += toRight ? half.across[2] : half.across[0];
+  });
+  const total = own + middle + attacking || 1;
+  const width = left + centre + right || 1;
+  const pct = (value: number, of: number) => Math.round((value / of) * 100);
+  return {
+    minutes: [Math.round(view.halves[0].seconds / 60), Math.round(view.halves[1].seconds / 60)],
+    ownThird: pct(own, total),
+    middleThird: pct(middle, total),
+    attackingThird: pct(attacking, total),
+    ownBox: pct(ownBox, total),
+    opponentBox: pct(opponentBox, total),
+    left: pct(left, width),
+    centre: pct(centre, width),
+    right: pct(right, width),
+  };
+}
+
+/** Where the player was along the drawn pitch in a half: 0 = left end, 1 = right end. */
+function centreOfPlay(view: HalvesView, index: 0 | 1) {
+  const half = view.halves[index];
+  let total = 0;
+  let sum = 0;
+  half.cells.forEach((value, cell) => {
+    total += value;
+    sum += value * ((cell % view.columns) + 0.5);
+  });
+  return total > 0 ? sum / total / view.columns : 0.5;
+}
+
+/*
+ * A proposal for the direction, never used without a person confirming
+ * it. Only for positions that clearly lean to one end: a goalkeeper or
+ * defender plays nearer his own goal, a winger or forward nearer the
+ * other one. And only when the two halves sit on opposite ends, as they
+ * should after changing ends.
+ */
+export function suggestDirection(view: HalvesView, position: string | null | undefined): AttackDirection | null {
+  const group = positionGroup(position);
+  const defensive = group === "Goalkeeper" || group === "Centre Back" || group === "Full Back";
+  const attacking = group === "Forward" || group === "Winger";
+  if (!defensive && !attacking) return null;
+  const first = centreOfPlay(view, 0) - 0.5;
+  const second = centreOfPlay(view, 1) - 0.5;
+  if (first * second >= 0 || Math.abs(first) < 0.06 || Math.abs(second) < 0.06) return null;
+  // First half on the left side: a defender defends the left goal, so his team attacks to the right.
+  if (defensive) return first < 0 ? "right" : "left";
+  return first > 0 ? "right" : "left";
+}
+
+/*
+ * The same direction for another session of the same match. Players'
+ * apps can mark the pitch the other way round; the angle of the marked
+ * pitch tells. Null when it can't be known for sure.
+ */
+export function directionFor(reference: { direction: AttackDirection; axisDeg: number | null }, axisDeg: number | null): AttackDirection | null {
+  if (reference.axisDeg === null || axisDeg === null) return null;
+  const difference = Math.abs((((axisDeg - reference.axisDeg) % 360) + 540) % 360 - 180);
+  // Within 30 degrees: the same way round. Near 180: the other way round. In between: a different pitch.
+  if (difference <= 30) return reference.direction;
+  if (difference >= 150) return reference.direction === "right" ? "left" : "right";
+  return null;
 }

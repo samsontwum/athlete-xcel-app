@@ -3,6 +3,7 @@ import Svg, { Circle, G, Line, Path, Polygon, Rect, Text as SvgText } from "reac
 import { useTheme } from "./theme";
 import { Muted } from "./ui";
 import { HEAT_STEPS, ZONE_COLORS, heatStep, intensityTrend, type HeatmapView, type IntensityView, type SprintsView, type ZonesView } from "./shared/trackViews";
+import { COMPARE_METRICS, compareScore, type CompareProfile } from "./shared/playerCompare";
 import { t } from "./i18n";
 
 /*
@@ -271,5 +272,55 @@ export function SpeedZones({ view }: { view: ZonesView }) {
       ))}
       <Small>{t("Share of the session time in each speed zone.")}</Small>
     </View>
+  );
+}
+
+/* ---------- Radar: this session against the average (components/PlayerCompare) ---------- */
+
+export const COMPARE_COLORS = ["#2a78d6", "#eb6834"] as const;
+
+export function CompareRadar({ profiles }: { profiles: [CompareProfile, CompareProfile] }) {
+  const { c } = useTheme();
+  const radius = 92;
+  const count = COMPARE_METRICS.length;
+  const angle = (index: number) => -Math.PI / 2 + (index * 2 * Math.PI) / count;
+  const point = (index: number, fraction: number) => [Math.cos(angle(index)) * radius * fraction, Math.sin(angle(index)) * radius * fraction] as const;
+  return (
+    <Svg viewBox="-190 -130 380 260" style={{ width: "100%", aspectRatio: 380 / 260 }}>
+      {[0.25, 0.5, 0.75, 1].map((fraction) => (
+        <Polygon key={fraction} points={COMPARE_METRICS.map((_, index) => point(index, fraction).join(",")).join(" ")} fill="none" stroke={c.line} strokeWidth={1} />
+      ))}
+      {COMPARE_METRICS.map((metric, index) => {
+        const [x, y] = point(index, 1);
+        const [lx, ly] = point(index, 1.18);
+        return (
+          <G key={metric.key}>
+            <Line x1={0} y1={0} x2={x} y2={y} stroke={c.line} strokeWidth={1} />
+            <SvgText x={lx} y={ly + 4} textAnchor={Math.abs(lx) < 4 ? "middle" : lx > 0 ? "start" : "end"} fontSize={11} fontWeight="700" fill={c.ink}>
+              {t(metric.label)}
+            </SvgText>
+          </G>
+        );
+      })}
+      <SvgText x={4} y={-radius * 0.5 - 3} fontSize={9} fill={c.muted}>
+        50
+      </SvgText>
+      <SvgText x={4} y={-radius - 3} fontSize={9} fill={c.muted}>
+        100
+      </SvgText>
+      {[1, 0].map((which) => {
+        const profile = profiles[which];
+        if (profile.sessions === 0) return null;
+        const points = COMPARE_METRICS.map((metric, index) => point(index, compareScore(metric.key, profile.values[metric.key]) / 100));
+        return (
+          <G key={which}>
+            <Polygon points={points.map((p) => p.join(",")).join(" ")} fill={COMPARE_COLORS[which]} fillOpacity={0.14} stroke={COMPARE_COLORS[which]} strokeWidth={2} strokeLinejoin="round" />
+            {points.map(([x, y], index) => (
+              <Circle key={index} cx={x} cy={y} r={3.5} fill={COMPARE_COLORS[which]} stroke="#ffffff" strokeWidth={1.5} />
+            ))}
+          </G>
+        );
+      })}
+    </Svg>
   );
 }

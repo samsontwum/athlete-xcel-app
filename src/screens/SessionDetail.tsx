@@ -5,7 +5,8 @@ import { Back, Busy, Button, Card, ErrorText, Label, Muted, Page, Stat, Title } 
 import { loadAnalysis, loadReplay, type AnalysisRow, type Views } from "../sessionAnalysis";
 import { Heatmap, Intensity, SpeedZones, SprintMap } from "../charts";
 import Replay from "../replay";
-import { alignedHeatmap } from "../shared/pitchHalves";
+import type { AttackDirection } from "../shared/pitchHalves";
+import { CompareCard, HalvesCard } from "../sessionParts";
 import type { TrackView } from "../shared/trackViews";
 import { SITE_URL } from "../supabase";
 import { formatDate, locale, t } from "../i18n";
@@ -15,11 +16,13 @@ import { formatDate, locale, t } from "../i18n";
  * the website: the key numbers, the heat map, sprints, intensity, speed
  * zones and the replay.
  */
-export default function SessionDetail({ id, onBack }: { id: number; onBack: () => void }) {
+export default function SessionDetail({ id, userId, onBack }: { id: number; userId: string; onBack: () => void }) {
   const { c } = useTheme();
   const [data, setData] = useState<{ row: AnalysisRow; views: Views } | null | undefined>(undefined);
   const [error, setError] = useState("");
   const [track, setTrack] = useState<TrackView | null>(null);
+  // The direction of play once it is changed here (else the saved one).
+  const [direction, setDirection] = useState<AttackDirection | null | undefined>(undefined);
 
   useEffect(() => {
     let mounted = true;
@@ -68,8 +71,7 @@ export default function SessionDetail({ id, onBack }: { id: number; onBack: () =
   ].filter((item) => item.value !== null);
   const hasCharts = Boolean(views.heatmap || views.intensity || views.sprints || views.zones);
   const pitch = views.heatmap;
-  // A match with both halves and a known direction: one heat map, the team attacking to the right.
-  const aligned = views.halves && views.direction ? alignedHeatmap(views.halves, views.direction) : null;
+  const attack = direction === undefined ? views.direction : direction;
   const training = row.session_type === "training";
 
   return (
@@ -115,9 +117,9 @@ export default function SessionDetail({ id, onBack }: { id: number; onBack: () =
         </Card>
       )}
 
-      {aligned ? (
+      {views.halves ? (
         <Card>
-          <Heatmap view={aligned} play />
+          <HalvesCard row={row} halves={views.halves} direction={attack} canEdit={row.player_id === userId} onChange={setDirection} />
         </Card>
       ) : (
         views.heatmap && (
@@ -128,7 +130,7 @@ export default function SessionDetail({ id, onBack }: { id: number; onBack: () =
       )}
       {track && (
         <Card>
-          <Replay track={track} direction={views.halves ? views.direction : null} />
+          <Replay track={track} direction={views.halves ? attack : null} />
         </Card>
       )}
       {views.sprints && (
@@ -146,6 +148,7 @@ export default function SessionDetail({ id, onBack }: { id: number; onBack: () =
           <SpeedZones view={views.zones} />
         </Card>
       )}
+      {hasCharts && <CompareCard row={row} />}
 
       <Button label={t("Open on the platform")} onPress={() => Linking.openURL(`${SITE_URL}/player/session?id=${row.id}`)} secondary />
     </Page>
