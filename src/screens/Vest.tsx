@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { File, Paths } from "expo-file-system";
 import { shareAsync } from "expo-sharing";
@@ -9,6 +9,7 @@ import { sessionDateTime, toActionTracerJson } from "../exportSession";
 import { saveMyVest, type MyVest } from "../myVest";
 import { uploadSession } from "../upload";
 import { loadFields, nearestField, type Field } from "../fields";
+import { durationSeconds, loadHidden, saveHidden, sessionKey, SHORT_SECONDS } from "../hiddenSessions";
 import { useTheme } from "../theme";
 import { Back, Busy, Button, Card, Choice, ErrorText, Input, Label, Muted, Page, Section, Strong, Title } from "../ui";
 import { t } from "../i18n";
@@ -112,7 +113,35 @@ function Reader({
   const [progress, setProgress] = useState(0);
   const [download, setDownload] = useState<Download | null>(null);
   const [error, setError] = useState("");
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const [showAll, setShowAll] = useState(false);
   const isMine = myVest?.id === found.id;
+
+  useEffect(() => {
+    loadHidden().then(setHidden);
+  }, []);
+
+  function removeFromList(file: VestFile) {
+    Alert.alert(t("Remove this recording from the list?"), t("The vest itself has no delete button: the recording stays on it until the vest overwrites its oldest recordings."), [
+      { text: t("Cancel"), style: "cancel" },
+      {
+        text: t("Remove"),
+        style: "destructive",
+        onPress: async () => {
+          const next = new Set(hidden);
+          next.add(sessionKey(found.id, file));
+          setHidden(next);
+          await saveHidden(next);
+          if (download?.file === file) setDownload(null);
+        },
+      },
+    ]);
+  }
+
+  const isShort = (file: VestFile) => file.length > 0 && durationSeconds(file) < SHORT_SECONDS;
+  const isHidden = (file: VestFile) => hidden.has(sessionKey(found.id, file)) || isShort(file);
+  const visibleFiles = (files ?? []).filter((file) => showAll || !isHidden(file));
+  const hiddenCount = (files ?? []).filter(isHidden).length;
   const [nickname, setNickname] = useState(isMine ? myVest.nickname : "");
 
   useEffect(() => {
@@ -241,18 +270,35 @@ function Reader({
       {files && (
         <>
           <Section>{t("Sessions on the vest")}</Section>
-          {files.length === 0 && <Muted>{t("No sessions on the vest.")}</Muted>}
-          {files.map((file, index) => (
-            <Card key={`${index}-${file.id}`} onPress={() => get(file)} disabled={!!busy || file.length === 0} style={file.length === 0 ? { opacity: 0.55 } : undefined}>
-              <Strong>{file.length === 0 ? t("Empty (ready for the next recording)") : sessionDateTime(file)}</Strong>
-              <Muted>
-                {t("{points} positions · {minutes} min", {
-                  points: file.length,
-                  minutes: Math.max(0, Math.round((file.endMs - file.startMs) / 60000)),
-                })}
+          {visibleFiles.length === 0 && <Muted>{t("No sessions on the vest.")}</Muted>}
+          {visibleFiles.map((file, index) => {
+            const empty = file.length === 0;
+            const seconds = durationSeconds(file);
+            return (
+              <Card key={`${index}-${file.id}`} onPress={() => get(file)} disabled={!!busy || empty} style={empty || isHidden(file) ? { opacity: 0.55 } : undefined}>
+                <Strong>{empty ? t("Empty (ready for the next recording)") : sessionDateTime(file)}</Strong>
+                <Muted>
+                  {seconds < 60 && !empty
+                    ? t("{points} positions · {seconds} s", { points: file.length, seconds: Math.round(seconds) })
+                    : t("{points} positions · {minutes} min", { points: file.length, minutes: Math.round(seconds / 60) })}
+                </Muted>
+                {!empty && !hidden.has(sessionKey(found.id, file)) && (
+                  <Pressable onPress={() => removeFromList(file)} style={{ alignSelf: "flex-start", paddingTop: 2 }}>
+                    <Text style={{ color: c.muted, fontSize: 12, fontWeight: "700" }}>{t("Remove from the list")}</Text>
+                  </Pressable>
+                )}
+              </Card>
+            );
+          })}
+          {hiddenCount > 0 && (
+            <Pressable onPress={() => setShowAll(!showAll)} style={{ paddingVertical: 6 }}>
+              <Muted center>
+                {showAll
+                  ? t("Hide short and removed recordings")
+                  : t("{count} short or removed recordings hidden · show", { count: hiddenCount })}
               </Muted>
-            </Card>
-          ))}
+            </Pressable>
+          )}
         </>
       )}
 
@@ -311,8 +357,8 @@ function Result({ download, vestName, onUploaded, canUpload }: { download: Downl
         {t("{count} positions", { count: points.length })} ·{" "}
         {t("{minutes} min · about {km} km · top about {kmh} km/h", { minutes, km: (metres / 1000).toFixed(2), kmh: top.toFixed(1) })}
       </Muted>
-      {points.length < 20 ? (
-        <Muted>{t("This session has too few positions to upload.")}</Muted>
+      {points.length < 20 || (points[points.length - 1]?.ms ?? 0) < 60000 ? (
+        <Muted>{t("Recordings shorter than a minute are not uploaded.")}</Muted>
       ) : !canUpload ? (
         <Muted>{t("Sign in with a player account to upload. Trainers will get their own mode to read the vests of the team.")}</Muted>
       ) : state === "done" ? (

@@ -185,6 +185,14 @@ const NL: Record<string, string> = {
   "Switch off and delete my answers": "Uitzetten en mijn antwoorden wissen",
   "How do you feel today?": "Hoe voel je je vandaag?",
   "4 quick questions · 20 seconds": "4 korte vragen · 20 seconden",
+  "Remove this recording from the list?": "Deze opname uit de lijst verwijderen?",
+  "The vest itself has no delete button: the recording stays on it until the vest overwrites its oldest recordings.": "Het vest zelf kan niets wissen: de opname blijft erop staan tot het vest zijn oudste opnames overschrijft.",
+  "Remove": "Verwijderen",
+  "Remove from the list": "Uit de lijst verwijderen",
+  "{points} positions · {seconds} s": "{points} posities · {seconds} s",
+  "Hide short and removed recordings": "Korte en verwijderde opnames verbergen",
+  "{count} short or removed recordings hidden · show": "{count} korte of verwijderde opnames verborgen · tonen",
+  "Recordings shorter than a minute are not uploaded.": "Opnames korter dan een minuut worden niet opgeladen.",
 };
 
 const FR: Record<string, string> = {
@@ -365,6 +373,14 @@ const FR: Record<string, string> = {
   "Switch off and delete my answers": "Désactiver et effacer mes réponses",
   "How do you feel today?": "Comment te sens-tu aujourd'hui ?",
   "4 quick questions · 20 seconds": "4 questions rapides · 20 secondes",
+  "Remove this recording from the list?": "Retirer cet enregistrement de la liste ?",
+  "The vest itself has no delete button: the recording stays on it until the vest overwrites its oldest recordings.": "Le gilet lui-même ne peut rien effacer : l'enregistrement y reste jusqu'à ce que le gilet écrase ses plus anciens enregistrements.",
+  "Remove": "Retirer",
+  "Remove from the list": "Retirer de la liste",
+  "{points} positions · {seconds} s": "{points} positions · {seconds} s",
+  "Hide short and removed recordings": "Masquer les enregistrements courts et retirés",
+  "{count} short or removed recordings hidden · show": "{count} enregistrements courts ou retirés masqués · afficher",
+  "Recordings shorter than a minute are not uploaded.": "Les enregistrements de moins d'une minute ne sont pas envoyés.",
 };
 
 const lang: Lang = (() => {
