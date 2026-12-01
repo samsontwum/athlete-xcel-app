@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { Linking, View } from "react-native";
-import { useTheme, type ThemeMode } from "../theme";
-import { Button, Card, Choice, Label, Muted, Page, Strong, Title } from "../ui";
-import { SITE_URL, supabase } from "../supabase";
+import { Button, Card, Choice, Muted, Page, Strong, Title } from "../ui";
+import { SITE_URL } from "../supabase";
 import Fields from "./Fields";
+import Settings from "./Settings";
 import ProfileEdit from "./ProfileEdit";
 import { t } from "../i18n";
 
-/* Profile in three parts: me, my fields, and settings (theme, language, sign out). */
+/* Profile in three parts: me, my fields, and settings (the same as Settings on the website). */
 type Part = "me" | "fields" | "settings";
 
-export default function Profile({ userId, name, email, isPlayer, onName }: { userId: string; name: string; email: string; isPlayer: boolean; onName: (name: string) => void }) {
+export default function Profile({ userId, name, email, role, onName }: { userId: string; name: string; email: string; role: string | null; onName: (name: string) => void }) {
+  const isPlayer = role === "player";
   const [part, setPart] = useState<Part>("me");
   const [editing, setEditing] = useState(false);
   const [marking, setMarking] = useState(false);
@@ -34,7 +35,7 @@ export default function Profile({ userId, name, email, isPlayer, onName }: { use
       <View style={{ flex: 1 }}>
         {part === "me" && <Me name={name} email={email} isPlayer={isPlayer} onEdit={() => setEditing(true)} />}
         {part === "fields" && <Fields onMarking={setMarking} />}
-        {part === "settings" && <Settings />}
+        {part === "settings" && <Settings userId={userId} email={email} role={role} />}
       </View>
     </View>
   );
@@ -49,31 +50,6 @@ function Me({ name, email, isPlayer, onEdit }: { name: string; email: string; is
         {isPlayer && <Button label={t("Edit profile")} onPress={onEdit} />}
         <Button label={t("My player passport")} onPress={() => Linking.openURL(`${SITE_URL}/player/profile`)} secondary />
       </Card>
-    </Page>
-  );
-}
-
-function Settings() {
-  const { mode, setMode } = useTheme();
-  return (
-    <Page>
-      <Card>
-        <Label>{t("Theme")}</Label>
-        <Choice<ThemeMode>
-          options={[
-            { value: "system", label: t("Automatic") },
-            { value: "light", label: t("Light") },
-            { value: "dark", label: t("Dark") },
-          ]}
-          value={mode}
-          onChange={setMode}
-        />
-      </Card>
-      <Card>
-        <Label>{t("Language")}</Label>
-        <Muted>{t("The app follows the language of your phone (Dutch, French or English).")}</Muted>
-      </Card>
-      <Button label={t("Sign out")} onPress={() => supabase.auth.signOut()} secondary />
     </Page>
   );
 }

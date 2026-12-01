@@ -117,7 +117,7 @@ function SignedIn({ session }: { session: Session }) {
         )}
         {tab === "vest" && <Vest myVest={myVest} onMyVest={setMyVest} onUploaded={refresh} openMine={openMine} canUpload={role === "player"} />}
         {tab === "stats" && <Stats rows={rows} error={rowsError} />}
-        {tab === "profile" && <Profile userId={session.user.id} name={name} email={session.user.email ?? ""} isPlayer={role === "player"} onName={setName} />}
+        {tab === "profile" && <Profile userId={session.user.id} name={name} email={session.user.email ?? ""} role={role} onName={setName} />}
       </View>
       <View style={{ flexDirection: "row", borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card }}>
         {tabs.map((item) => {
