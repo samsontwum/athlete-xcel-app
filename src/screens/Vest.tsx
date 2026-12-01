@@ -6,7 +6,7 @@ import { shareAsync } from "expo-sharing";
 import { scanVests, VestConnection, type FoundVest } from "../vest";
 import { metresBetween, type TrackPoint, type VestFile, type VestStatus } from "../protocol";
 import { sessionDateTime, toActionTracerJson } from "../exportSession";
-import { saveMyVest, type MyVest } from "../myVest";
+import { saveBattery, saveMyVest, type MyVest } from "../myVest";
 import { uploadSession } from "../upload";
 import { loadFields, nearestField, type Field } from "../fields";
 import { durationSeconds, loadHidden, saveHidden, sessionKey, SHORT_SECONDS } from "../hiddenSessions";
@@ -108,6 +108,10 @@ function Reader({
   const { c } = useTheme();
   const [vest, setVest] = useState<VestConnection | null>(null);
   const [status, setStatus] = useState<VestStatus | null>(null);
+  // Remember the battery level, so Home can show it without connecting.
+  useEffect(() => {
+    if (status) saveBattery({ vestId: found.id, percent: status.batteryPercent, at: Date.now() });
+  }, [status, found.id]);
   const [files, setFiles] = useState<VestFile[] | null>(null);
   const [busy, setBusy] = useState(t("Connecting…"));
   const [progress, setProgress] = useState(0);

@@ -17,12 +17,14 @@ export type SessionRow = {
   accelerations: number | null;
   review_status: string | null;
   opponent: string | null;
+  source: string | null;
+  origin: string | null;
 };
 
 export async function loadMySessions(userId: string): Promise<SessionRow[]> {
   const { data, error } = await supabase
     .from("performance_data")
-    .select("id, match_date, session_type, minutes_played, distance_km, high_intensity_distance_km, sprint_distance_km, top_speed_kmh, accelerations, review_status, opponent")
+    .select("id, match_date, session_type, minutes_played, distance_km, high_intensity_distance_km, sprint_distance_km, top_speed_kmh, accelerations, review_status, opponent, source, origin")
     .eq("player_id", userId)
     .order("match_date", { ascending: false })
     .limit(500);

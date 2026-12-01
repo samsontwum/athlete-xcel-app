@@ -25,3 +25,25 @@ export async function saveMyVest(vest: MyVest | null) {
   if (vest) await AsyncStorage.setItem(KEY, JSON.stringify(vest));
   else await AsyncStorage.removeItem(KEY);
 }
+
+/*
+ * The last battery level the app read from my vest, so Home can show it
+ * without connecting. Only a number and a time; nothing about where.
+ */
+export type BatteryReading = { vestId: string; percent: number; at: number };
+
+const BATTERY_KEY = "athlete-xcel.my-vest-battery";
+
+export async function saveBattery(reading: BatteryReading) {
+  await AsyncStorage.setItem(BATTERY_KEY, JSON.stringify(reading)).catch(() => undefined);
+}
+
+export async function loadBattery(vestId: string): Promise<BatteryReading | null> {
+  try {
+    const raw = await AsyncStorage.getItem(BATTERY_KEY);
+    const value = raw ? (JSON.parse(raw) as BatteryReading) : null;
+    return value && value.vestId === vestId && typeof value.percent === "number" && typeof value.at === "number" ? value : null;
+  } catch {
+    return null;
+  }
+}
