@@ -33,7 +33,8 @@ export default function Home({
           <>
             <Strong>{myVest.nickname || myVest.code}</Strong>
             {!!myVest.nickname && <Muted>{myVest.code}</Muted>}
-            <Button label={t("Read my vest")} onPress={onReadVest} />
+            <Muted>{t("Start or stop a recording, or read the sessions.")}</Muted>
+            <Button label={t("Go to my vest")} onPress={onReadVest} />
           </>
         ) : (
           <>

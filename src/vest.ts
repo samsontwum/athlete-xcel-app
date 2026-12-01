@@ -129,6 +129,16 @@ export class VestConnection {
     return this.request([CMD.status], (b) => parseStatus(b) ?? undefined);
   }
 
+  /** Starts a recording on the vest (like a long press on its button). */
+  startRecording(): Promise<boolean> {
+    return this.request([CMD.start], (b) => (b[0] === CMD.start + 1 ? true : undefined));
+  }
+
+  /** Stops the recording (the protocol calls it "pause"); the session is then on the vest. */
+  stopRecording(): Promise<boolean> {
+    return this.request([CMD.pause], (b) => (b[0] === CMD.pause + 1 ? true : undefined));
+  }
+
   /** Where the vest is now (its own GPS); null while it has no fix. */
   livePosition(): Promise<LivePosition | null> {
     return this.request([CMD.livePosition], (b) => {

@@ -156,6 +156,35 @@ function Reader({
     }
   }
 
+  async function refresh() {
+    if (!vest) return;
+    setError("");
+    try {
+      setStatus(await vest.status());
+      setFiles(await vest.files());
+    } catch (e) {
+      setError(t(e instanceof Error ? e.message : String(e)));
+    }
+  }
+
+  async function record(start: boolean) {
+    if (!vest) return;
+    setError("");
+    setBusy(start ? t("Starting…") : t("Stopping…"));
+    try {
+      if (start) await vest.startRecording();
+      else await vest.stopRecording();
+      // Give the vest a moment, then show its new state and sessions.
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      setStatus(await vest.status());
+      setFiles(await vest.files());
+    } catch (e) {
+      setError(t(e instanceof Error ? e.message : String(e)));
+    } finally {
+      setBusy("");
+    }
+  }
+
   async function keepAsMine() {
     const value = { id: found.id, code: found.name, nickname: nickname.trim() };
     await saveMyVest(value);
@@ -171,11 +200,22 @@ function Reader({
 
       {status && (
         <Card>
-          <Strong>{t("Battery {percent}%", { percent: status.batteryPercent })}</Strong>
-          <Muted>
-            {status.hasGps ? t("GPS ready") : t("No GPS")}
-            {status.recording ? ` · ${t("Recording")}` : ""} · {found.name}
-          </Muted>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <Strong>{t("Battery {percent}%", { percent: status.batteryPercent })}</Strong>
+            <Text style={{ fontWeight: "800", fontSize: 12, color: status.recording ? c.error : status.hasGps ? c.green : c.muted }}>
+              {status.recording ? t("Recording") : status.hasGps ? t("GPS ready") : t("No GPS")}
+            </Text>
+          </View>
+          <Muted>{found.name}</Muted>
+          {status.recording ? (
+            <Button label={t("Stop recording")} onPress={() => record(false)} disabled={!!busy} />
+          ) : (
+            <Button label={t("Start recording")} onPress={() => record(true)} disabled={!!busy} />
+          )}
+          {!status.recording && !status.hasGps && <Muted>{t("Wait outside until the light is blue (GPS found) before you start.")}</Muted>}
+          <Pressable onPress={refresh} disabled={!!busy} style={{ paddingTop: 2 }}>
+            <Muted center>{t("Refresh")}</Muted>
+          </Pressable>
         </Card>
       )}
 

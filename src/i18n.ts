@@ -135,6 +135,14 @@ const NL: Record<string, string> = {
   "Measuring…": "Meten…",
   "I am on the corner: {corner}": "Ik sta op de hoek: {corner}",
   "Sign in with a player account to upload. Trainers will get their own mode to read the vests of the team.": "Log in met een spelersaccount om op te laden. Trainers krijgen straks een eigen modus om de vesten van de ploeg uit te lezen.",
+  "Stop recording": "Opname stoppen",
+  "Start recording": "Opname starten",
+  "Wait outside until the light is blue (GPS found) before you start.": "Wacht buiten tot het lampje blauw is (GPS gevonden) voor je start.",
+  "Refresh": "Vernieuwen",
+  "Starting…": "Starten…",
+  "Stopping…": "Stoppen…",
+  "Start or stop a recording, or read the sessions.": "Start of stop een opname, of lees je sessies uit.",
+  "Go to my vest": "Naar mijn vest",
 };
 
 const FR: Record<string, string> = {
@@ -265,6 +273,14 @@ const FR: Record<string, string> = {
   "Measuring…": "Mesure…",
   "I am on the corner: {corner}": "Je suis sur le coin : {corner}",
   "Sign in with a player account to upload. Trainers will get their own mode to read the vests of the team.": "Connecte-toi avec un compte joueur pour envoyer. Les entraîneurs auront bientôt leur propre mode pour lire les gilets de l'équipe.",
+  "Stop recording": "Arrêter l'enregistrement",
+  "Start recording": "Démarrer l'enregistrement",
+  "Wait outside until the light is blue (GPS found) before you start.": "Attends dehors que la lumière soit bleue (GPS trouvé) avant de démarrer.",
+  "Refresh": "Actualiser",
+  "Starting…": "Démarrage…",
+  "Stopping…": "Arrêt…",
+  "Start or stop a recording, or read the sessions.": "Démarre ou arrête un enregistrement, ou lis tes séances.",
+  "Go to my vest": "Aller à mon gilet",
 };
 
 const lang: Lang = (() => {
