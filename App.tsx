@@ -1,0 +1,133 @@
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, SafeAreaView, Text, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "./src/supabase";
+import { ThemeProvider, useTheme } from "./src/theme";
+import { loadMyVest, type MyVest } from "./src/myVest";
+import { loadMySessions, type SessionRow } from "./src/sessions";
+import Start from "./src/screens/Start";
+import Login from "./src/screens/Login";
+import Home from "./src/screens/Home";
+import Vest from "./src/screens/Vest";
+import Stats from "./src/screens/Stats";
+import Profile from "./src/screens/Profile";
+import { t } from "./src/i18n";
+
+/*
+ * ATHLETE-XCEL app: the player side of the platform. Start screen and
+ * sign in, then four tabs: Home, Vest, Statistics and Profile.
+ */
+export default function App() {
+  return (
+    <ThemeProvider>
+      <Root />
+    </ThemeProvider>
+  );
+}
+
+function Root() {
+  const { c, dark } = useTheme();
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [signingIn, setSigningIn] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.canvas }}>
+      <StatusBar style={dark ? "light" : "dark"} />
+      {session === undefined ? (
+        <ActivityIndicator color={c.green} style={{ marginTop: 80 }} />
+      ) : session ? (
+        <SignedIn session={session} />
+      ) : signingIn ? (
+        <Login onBack={() => setSigningIn(false)} />
+      ) : (
+        <Start onSignIn={() => setSigningIn(true)} />
+      )}
+    </SafeAreaView>
+  );
+}
+
+type Tab = "home" | "vest" | "stats" | "profile";
+
+function SignedIn({ session }: { session: Session }) {
+  const { c } = useTheme();
+  const [tab, setTab] = useState<Tab>("home");
+  const [name, setName] = useState("");
+  const [role, setRole] = useState<string | null>(null);
+  const [myVest, setMyVest] = useState<MyVest | null>(null);
+  const [rows, setRows] = useState<SessionRow[] | null>(null);
+  const [rowsError, setRowsError] = useState("");
+  const [openMine, setOpenMine] = useState(0);
+
+  const refresh = useCallback(() => {
+    loadMySessions(session.user.id)
+      .then((list) => {
+        setRows(list);
+        setRowsError("");
+      })
+      .catch((e) => setRowsError(e instanceof Error ? e.message : String(e)));
+  }, [session.user.id]);
+
+  useEffect(() => {
+    loadMyVest().then(setMyVest);
+    refresh();
+    supabase
+      .from("profiles")
+      .select("full_name, role")
+      .eq("id", session.user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        setName((data?.full_name as string | undefined) ?? "");
+        setRole((data?.role as string | undefined) ?? null);
+      });
+  }, [session.user.id, refresh]);
+
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "home", label: t("Home") },
+    { id: "vest", label: t("Vest") },
+    { id: "stats", label: t("Statistics") },
+    { id: "profile", label: t("Profile") },
+  ];
+
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>
+        {tab === "home" && (
+          <Home
+            name={name.split(" ")[0]}
+            myVest={myVest}
+            rows={rows}
+            onReadVest={() => {
+              setOpenMine((n) => n + 1);
+              setTab("vest");
+            }}
+            onFindVest={() => setTab("vest")}
+          />
+        )}
+        {tab === "vest" && <Vest myVest={myVest} onMyVest={setMyVest} onUploaded={refresh} openMine={openMine} canUpload={role === "player"} />}
+        {tab === "stats" && <Stats rows={rows} error={rowsError} />}
+        {tab === "profile" && <Profile name={name} email={session.user.email ?? ""} />}
+      </View>
+      <View style={{ flexDirection: "row", borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card }}>
+        {tabs.map((item) => {
+          const on = item.id === tab;
+          return (
+            <Pressable key={item.id} onPress={() => {
+                setOpenMine(0);
+                setTab(item.id);
+              }} style={{ flex: 1, alignItems: "center", paddingTop: 10, paddingBottom: 8 }}>
+              <View style={{ width: 22, height: 3, borderRadius: 2, backgroundColor: on ? c.green : "transparent", marginBottom: 6 }} />
+              <Text style={{ fontSize: 12, fontWeight: on ? "900" : "600", color: on ? c.green : c.muted }}>{item.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}

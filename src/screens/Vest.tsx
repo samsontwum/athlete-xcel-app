@@ -1,0 +1,333 @@
+import { useEffect, useState } from "react";
+import { Pressable, Text, View } from "react-native";
+import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
+import { File, Paths } from "expo-file-system";
+import { shareAsync } from "expo-sharing";
+import { scanVests, VestConnection, type FoundVest } from "../vest";
+import { metresBetween, type TrackPoint, type VestFile, type VestStatus } from "../protocol";
+import { sessionDateTime, toActionTracerJson } from "../exportSession";
+import { saveMyVest, type MyVest } from "../myVest";
+import { uploadSession } from "../upload";
+import { loadFields, nearestField, type Field } from "../fields";
+import { useTheme } from "../theme";
+import { Back, Busy, Button, Card, Choice, ErrorText, Input, Label, Muted, Page, Section, Strong, Title } from "../ui";
+import { t } from "../i18n";
+
+/*
+ * The vest: find it, read the sessions on it, download one and upload it
+ * to the platform. Only reads: nothing on the vest is changed or deleted.
+ */
+export default function Vest({
+  myVest,
+  onMyVest,
+  onUploaded,
+  openMine,
+  canUpload,
+}: {
+  myVest: MyVest | null;
+  onMyVest: (vest: MyVest | null) => void;
+  onUploaded: () => void;
+  /** Open "my vest" straight away (from the Home screen). */
+  openMine: number;
+  /** Only a player account uploads its own sessions; trainers get their own mode later. */
+  canUpload: boolean;
+}) {
+  const [reading, setReading] = useState<FoundVest | null>(null);
+
+  useEffect(() => {
+    if (openMine && myVest) setReading({ id: myVest.id, name: myVest.code, rssi: 0 });
+  }, [openMine, myVest]);
+
+  if (reading) return <Reader key={reading.id} found={reading} myVest={myVest} onMyVest={onMyVest} onUploaded={onUploaded} onBack={() => setReading(null)} canUpload={canUpload} />;
+  return <Search myVest={myVest} onPick={setReading} />;
+}
+
+function Search({ myVest, onPick }: { myVest: MyVest | null; onPick: (vest: FoundVest) => void }) {
+  const [vests, setVests] = useState<FoundVest[]>([]);
+  const [scanning, setScanning] = useState(false);
+  const [error, setError] = useState("");
+
+  async function scan() {
+    setError("");
+    setVests([]);
+    setScanning(true);
+    try {
+      await scanVests((found) => setVests((list) => (list.some((v) => v.id === found.id) ? list : [...list, found])));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setScanning(false);
+    }
+  }
+
+  return (
+    <Page>
+      <Title>{t("Vest")}</Title>
+      {myVest && (
+        <Card onPress={() => onPick({ id: myVest.id, name: myVest.code, rssi: 0 })}>
+          <Label>{t("My vest")}</Label>
+          <Strong>{myVest.nickname || myVest.code}</Strong>
+          <Muted>{t("Tap to read it.")}</Muted>
+        </Card>
+      )}
+      <Button label={scanning ? t("Searching…") : t("Search for vests")} onPress={scan} disabled={scanning} secondary={!!myVest} />
+      <Muted>{t("Turn the vest on and close the Action Tracer app.")}</Muted>
+      {!!error && <ErrorText>{error}</ErrorText>}
+      {[...vests]
+        .sort((a, b) => b.rssi - a.rssi)
+        .map((found) => (
+          <Card key={found.id} onPress={() => onPick(found)}>
+            <Strong>{myVest?.id === found.id && myVest.nickname ? myVest.nickname : found.name}</Strong>
+            <Muted>
+              {found.name} · {t("Signal {rssi} dBm", { rssi: found.rssi })}
+            </Muted>
+          </Card>
+        ))}
+    </Page>
+  );
+}
+
+type Download = { file: VestFile; points: TrackPoint[]; seconds: number };
+
+function Reader({
+  found,
+  myVest,
+  onMyVest,
+  onUploaded,
+  onBack,
+  canUpload,
+}: {
+  canUpload: boolean;
+  found: FoundVest;
+  myVest: MyVest | null;
+  onMyVest: (vest: MyVest | null) => void;
+  onUploaded: () => void;
+  onBack: () => void;
+}) {
+  const { c } = useTheme();
+  const [vest, setVest] = useState<VestConnection | null>(null);
+  const [status, setStatus] = useState<VestStatus | null>(null);
+  const [files, setFiles] = useState<VestFile[] | null>(null);
+  const [busy, setBusy] = useState(t("Connecting…"));
+  const [progress, setProgress] = useState(0);
+  const [download, setDownload] = useState<Download | null>(null);
+  const [error, setError] = useState("");
+  const isMine = myVest?.id === found.id;
+  const [nickname, setNickname] = useState(isMine ? myVest.nickname : "");
+
+  useEffect(() => {
+    const connection = new VestConnection(found.id, found.name);
+    let alive = true;
+    (async () => {
+      try {
+        await connection.connect();
+        if (!alive) return;
+        setVest(connection);
+        setStatus(await connection.status());
+        setFiles(await connection.files());
+      } catch (e) {
+        if (alive) setError(t(e instanceof Error ? e.message : String(e)));
+      } finally {
+        if (alive) setBusy("");
+      }
+    })();
+    return () => {
+      alive = false;
+      connection.disconnect();
+    };
+  }, [found.id, found.name]);
+
+  async function get(file: VestFile) {
+    if (!vest) return;
+    setError("");
+    setDownload(null);
+    setProgress(0);
+    setBusy(t("Downloading…"));
+    await activateKeepAwakeAsync().catch(() => undefined);
+    const started = Date.now();
+    try {
+      const points = await vest.download(file, setProgress);
+      setDownload({ file, points, seconds: Math.round((Date.now() - started) / 1000) });
+    } catch (e) {
+      setError(t(e instanceof Error ? e.message : String(e)));
+    } finally {
+      deactivateKeepAwake();
+      setBusy("");
+    }
+  }
+
+  async function keepAsMine() {
+    const value = { id: found.id, code: found.name, nickname: nickname.trim() };
+    await saveMyVest(value);
+    onMyVest(value);
+  }
+
+  return (
+    <Page>
+      <Back onPress={onBack} />
+      <Title>{isMine && myVest?.nickname ? myVest.nickname : found.name}</Title>
+      {!!error && <ErrorText>{error}</ErrorText>}
+      {!!busy && <Busy text={`${busy}${progress > 0 ? ` ${t("{count} positions", { count: progress })}` : ""}`} />}
+
+      {status && (
+        <Card>
+          <Strong>{t("Battery {percent}%", { percent: status.batteryPercent })}</Strong>
+          <Muted>
+            {status.hasGps ? t("GPS ready") : t("No GPS")}
+            {status.recording ? ` · ${t("Recording")}` : ""} · {found.name}
+          </Muted>
+        </Card>
+      )}
+
+      {vest && (
+        <Card>
+          <Label>{t("My vest")}</Label>
+          <Input placeholder={t("e.g. Kobe's vest")} value={nickname} onChangeText={setNickname} maxLength={40} />
+          <Button label={isMine ? t("Save") : t("Make this my vest")} onPress={keepAsMine} secondary />
+          {isMine && (
+            <Pressable
+              onPress={async () => {
+                await saveMyVest(null);
+                onMyVest(null);
+              }}
+              style={{ paddingVertical: 4 }}
+            >
+              <Muted center>{t("Unlink")}</Muted>
+            </Pressable>
+          )}
+        </Card>
+      )}
+
+      {files && (
+        <>
+          <Section>{t("Sessions on the vest")}</Section>
+          {files.length === 0 && <Muted>{t("No sessions on the vest.")}</Muted>}
+          {files.map((file, index) => (
+            <Card key={`${index}-${file.id}`} onPress={() => get(file)} disabled={!!busy || file.length === 0} style={file.length === 0 ? { opacity: 0.55 } : undefined}>
+              <Strong>{file.length === 0 ? t("Empty (ready for the next recording)") : sessionDateTime(file)}</Strong>
+              <Muted>
+                {t("{points} positions · {minutes} min", {
+                  points: file.length,
+                  minutes: Math.max(0, Math.round((file.endMs - file.startMs) / 60000)),
+                })}
+              </Muted>
+            </Card>
+          ))}
+        </>
+      )}
+
+      {download && vest && <Result download={download} vestName={vest.name} onUploaded={onUploaded} canUpload={canUpload} />}
+      <View style={{ height: 1, backgroundColor: c.line, marginTop: 8 }} />
+      <Muted center>{t("The app only reads the vest: nothing on it is changed or deleted.")}</Muted>
+    </Page>
+  );
+}
+
+function Result({ download, vestName, onUploaded, canUpload }: { download: Download; vestName: string; onUploaded: () => void; canUpload: boolean }) {
+  const { c } = useTheme();
+  const [type, setType] = useState<"match" | "training">("match");
+  const [state, setState] = useState<"idle" | "busy" | "done">("idle");
+  const [error, setError] = useState("");
+  const [fields, setFields] = useState<Field[]>([]);
+  const [fieldId, setFieldId] = useState<string>("");
+  const { points } = download;
+  const { metres, top } = roughNumbers(points);
+  const minutes = points.length ? Math.round(points[points.length - 1].ms / 60000) : 0;
+  const field = fields.find((f) => f.id === fieldId) ?? null;
+  const json = () =>
+    toActionTracerJson(download.file, points, vestName, "ATHLETE-XCEL app", field ? { name: field.name, corners: field.corners } : null);
+
+  useEffect(() => {
+    loadFields().then((list) => {
+      setFields(list);
+      // The field nearest to where the session was played, if one is saved.
+      setFieldId(nearestField(list, points)?.id ?? "");
+    });
+  }, [points]);
+
+  async function upload() {
+    setError("");
+    setState("busy");
+    const result = await uploadSession(json(), type);
+    if (result.ok) {
+      setState("done");
+      onUploaded();
+    } else {
+      setState("idle");
+      setError(result.error === "signin" ? t("Please sign in again.") : result.error);
+    }
+  }
+
+  async function share() {
+    const file = new File(Paths.cache, `ATHLETE-XCEL_${vestName.replace(/\W/g, "")}_${download.file.id}.json`);
+    await file.write(JSON.stringify(json()));
+    await shareAsync(file.uri, { mimeType: "application/json" });
+  }
+
+  return (
+    <Card>
+      <Strong>{t("Downloaded in {seconds} s", { seconds: download.seconds })}</Strong>
+      <Muted>
+        {t("{count} positions", { count: points.length })} ·{" "}
+        {t("{minutes} min · about {km} km · top about {kmh} km/h", { minutes, km: (metres / 1000).toFixed(2), kmh: top.toFixed(1) })}
+      </Muted>
+      {points.length < 20 ? (
+        <Muted>{t("This session has too few positions to upload.")}</Muted>
+      ) : !canUpload ? (
+        <Muted>{t("Sign in with a player account to upload. Trainers will get their own mode to read the vests of the team.")}</Muted>
+      ) : state === "done" ? (
+        <Strong color={c.green}>{t("Uploaded. You can see it on the platform.")}</Strong>
+      ) : (
+        <>
+          <Label>{t("Field")}</Label>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {[{ id: "", name: t("No field") }, ...fields].map((item) => {
+              const on = item.id === fieldId;
+              return (
+                <Pressable
+                  key={item.id || "none"}
+                  onPress={() => setFieldId(item.id)}
+                  style={{ paddingVertical: 7, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: c.green, backgroundColor: on ? c.green : "transparent" }}
+                >
+                  <Text style={{ color: on ? c.onGreen : c.green, fontWeight: "700", fontSize: 13 }}>{item.name}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {!field && <Muted>{t("Without a field there is no heat map or replay.")}</Muted>}
+          <Label>{t("Type")}</Label>
+          <Choice
+            options={[
+              { value: "match", label: t("Match") },
+              { value: "training", label: t("Training") },
+            ]}
+            value={type}
+            onChange={setType}
+          />
+          <Button label={state === "busy" ? t("Uploading…") : t("Upload to ATHLETE-XCEL")} onPress={upload} disabled={state === "busy"} />
+        </>
+      )}
+      {!!error && <ErrorText>{error}</ErrorText>}
+      <Button label={t("Share file")} onPress={share} secondary />
+    </Card>
+  );
+}
+
+/* A first check on the phone; the platform does the real calculation. */
+function roughNumbers(points: TrackPoint[]) {
+  let metres = 0;
+  let top = 0;
+  for (let i = 1; i < points.length; i++) {
+    const d = metresBetween(points[i - 1], points[i]);
+    const s = (points[i].ms - points[i - 1].ms) / 1000;
+    if (s > 0 && s <= 5 && d / s < 12) metres += d;
+  }
+  for (let i = 0, j = 0; i < points.length; i++) {
+    while (j < points.length && points[j].ms - points[i].ms < 1000) j++;
+    if (j >= points.length) break;
+    const s = (points[j].ms - points[i].ms) / 1000;
+    const kmh = (metresBetween(points[i], points[j]) / s) * 3.6;
+    if (s <= 2 && kmh < 40) top = Math.max(top, kmh);
+  }
+  return { metres, top };
+}

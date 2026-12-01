@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "ATHLETE-XCEL",
+    "slug": "athlete-xcel-app",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.athletexcel.app"
+    },
+    "android": {
+      "package": "com.athletexcel.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#ffffff",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      [
+        "react-native-ble-manager",
+        {
+          "bluetoothAlwaysPermission": "ATHLETE-XCEL gebruikt Bluetooth om de sessies van je GPS-vest uit te lezen.",
+          "neverForLocation": true,
+          "isBleRequired": true
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "ATHLETE-XCEL gebruikt je locatie om de satellietkaart op het juiste veld te openen wanneer je een veld aanduidt."
+        }
+      ]
+    ]
+  }
+}

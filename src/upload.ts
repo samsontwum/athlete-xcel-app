@@ -1,0 +1,47 @@
+import { File, Paths } from "expo-file-system";
+import { gzip } from "pako";
+import { SITE_URL, supabase } from "./supabase";
+
+/*
+ * Sends one session to the platform, exactly like a raw file uploaded on
+ * the website: the server reads the positions and calculates everything.
+ */
+export type UploadResult = { ok: true; date: string | null } | { ok: false; error: string };
+
+export async function uploadSession(json: object, sessionType: "match" | "training"): Promise<UploadResult> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session) return { ok: false, error: "signin" };
+
+  // A session at 10 positions per second is several MB of text: send it zipped,
+  // as the website does (the server unzips it).
+  const file = new File(Paths.cache, `session-${Date.now()}.json.gz`);
+  await file.write(gzip(JSON.stringify(json)));
+
+  const form = new FormData();
+  // An expo-file-system File is a Blob, which the app's fetch can send as a file part.
+  form.append("file", file as unknown as Blob, "session.json.gz");
+  form.append("encoding", "gzip");
+  form.append("playerId", session.user.id);
+  form.append("sessionType", sessionType);
+
+  try {
+    const response = await fetch(`${SITE_URL}/api/gps-session`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${session.access_token}` },
+      body: form,
+    });
+    const body = (await response.json().catch(() => null)) as { error?: string; session?: { match_date?: string } } | null;
+    if (!response.ok) return { ok: false, error: body?.error ?? `HTTP ${response.status}` };
+    return { ok: true, date: body?.session?.match_date ?? null };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  } finally {
+    try {
+      file.delete();
+    } catch {
+      // A leftover temp file is harmless.
+    }
+  }
+}
