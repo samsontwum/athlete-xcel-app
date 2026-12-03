@@ -1,4 +1,4 @@
-import { addWeeks, periodStart, weekStart } from "./weeks";
+import { addWeeks, periodStart, weekStart } from "./awards";
 import { t } from "../i18n";
 
 /* Copied from the website (lib/weeklyGoal.ts); keep the two the same. */

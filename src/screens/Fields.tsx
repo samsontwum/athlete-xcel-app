@@ -15,15 +15,9 @@ import { VestConnection } from "../vest";
  * tapping its four corners in order, then a name. Like "Mark on the map"
  * in the Action Tracer app.
  */
-export default function Fields({ onBack, onMarking }: { onBack?: () => void; onMarking?: (marking: boolean) => void }) {
+export default function Fields({ onBack }: { onBack?: () => void }) {
   const [fields, setFields] = useState<Field[] | null>(null);
   const [editing, setEditing] = useState(false);
-
-  // While marking, the map gets the whole screen: the parent hides its header.
-  useEffect(() => {
-    onMarking?.(editing);
-    return () => onMarking?.(false);
-  }, [editing, onMarking]);
 
   useEffect(() => {
     loadFields().then(setFields);

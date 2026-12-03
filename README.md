@@ -1,46 +1,70 @@
-# ATHLETE-XCEL app (testversie)
+# ATHLETE-XCEL app
 
-Proof of concept: een Action Tracer-vest via Bluetooth uitlezen, zonder de
-Action Tracer-app. De app zoekt vesten (`$ATP-…`), toont batterij en
-sessies, haalt een sessie op en deelt die als ruw bestand in hetzelfde
-formaat als de Action Tracer-app, zodat we beide kunnen vergelijken.
+De telefoon-app van [ATHLETE-XCEL](https://www.athlete-xcel.com): het GPS-vest
+uitlezen via Bluetooth, sessies opladen naar het platform, en je cijfers,
+analyse, replay en awards bekijken. Spelers en trainers gebruiken dezelfde
+app: een club- of stafaccount krijgt de trainersmodus in het tabblad Vest.
 
-Alleen lezen: de app wist of verandert niets op het vest.
+Gemaakt met Expo (React Native). De app gebruikt het Supabase-project van het
+platform en de upload van de website (`/api/gps-session`): niets wordt dubbel
+bewaard. Alleen lezen: de app wist of verandert niets op een vest.
 
-## Wat de app nu kan
-- Startscherm met slogan, inloggen (wachtwoord vergeten en account maken via de website).
-- Home: mijn vest en mijn laatste sessie, met link naar de volledige analyse.
-- Vest: zoeken, mijn vest kiezen en een naam geven, sessies uitlezen, als match of training opladen.
-- Mijn velden: een veld aanduiden op de satellietkaart (4 hoeken + naam). Bij het opladen kiest de app zelf het dichtstbijzijnde veld, zodat heatmap en replay werken.
-- Statistieken: deze maand, dit jaar, alles; matchen en trainingen apart; persoonlijke records; kilometers per maand.
-- Profiel: thema (automatisch, licht, donker), spelerspaspoort, uitloggen.
+## Wat de app kan
+- **Home**: mijn vest en batterij, doel van de week, dagelijkse check-in, laatste sessie.
+- **Vest**: zoeken en koppelen, opname starten en stoppen, uitlezen, opladen als match of training, uitleg en lampjes. Trainers: vesten aan spelers koppelen en alle vesten na elkaar uitlezen.
+- **Statistieken**: cijfers per periode, alle sessies, en per sessie de analyse (heatmap, replay, sprints, intensiteit, snelheidszones, vergelijken, speelrichting).
+- **Awards**: reeks, medailles en persoonlijke records.
+- **Profiel**: paspoort bewerken, mijn velden (satellietkaart), instellingen zoals op de website.
 - Taal volgt de telefoon: NL, FR of EN.
 
-## Bestanden
-- `src/protocol.ts`: het Bluetooth-protocol van de fabrikant (Developer Edition).
-- `src/vest.ts`: verbinden, status, sessielijst, sessie ophalen.
-- `src/exportSession.ts`: sessie omzetten naar het formaat van een Action Tracer-bestand.
-- `App.tsx`: de schermen.
-- `src/theme.tsx`: kleuren (licht en donker) op één plek, voor de branding.
-- `src/ui.tsx`: knoppen, kaarten en tekststijlen.
-- `src/screens/`: Start, Login, Home, Vest, Stats, Profile.
-- `src/sessions.ts`: eigen sessies en persoonlijke statistieken.
-- `src/pitch.ts`: veldgeometrie (getest tegen een Action Tracer-bestand: verschil < 15 cm).
-- `src/fields.ts`: opgeslagen velden op de telefoon.
-- `src/i18n.ts`: teksten in NL, FR en EN.
-- `.env.local`: adres en publieke sleutel van Supabase (niet in git).
-- `npm run test:protocol`: test van het protocol zonder telefoon.
+## Waar staat wat
+
+| Map of bestand | Wat |
+| --- | --- |
+| `App.tsx` | Inloggen en de vijf tabbladen |
+| `src/screens/` | Eén bestand per scherm |
+| `src/protocol.ts`, `src/vest.ts` | Het Bluetooth-protocol van het vest (Nordic UART) en de verbinding |
+| `src/exportSession.ts`, `src/upload.ts` | Een opname als Action Tracer-bestand, gezipt naar het platform |
+| `src/pitch.ts`, `src/fields.ts` | Veldgeometrie (getest: verschil < 15 cm) en velden op de telefoon |
+| `src/shared/` | **Kopieën van `lib/` van de website** (awards, doel van de week, grafieken, vergelijken). Eerst op de website aanpassen, dan kopiëren, zodat beide hetzelfde rekenen |
+| `src/i18n.ts` | Nederlandse en Franse teksten, met de Engelse tekst als sleutel |
+| `src/theme.tsx`, `src/ui.tsx` | Kleuren (licht en donker) en de kleine bouwstenen |
+| `.env.local` | Adres en publieke sleutel van Supabase (niet in git) |
 
 ## Op de Mac (eerste keer)
 1. `node -v` moet een versie tonen (20 of hoger).
 2. `cd ~/athlete-xcel-app && npm install`
-3. Xcode: Instellingen > Accounts > je Apple ID toevoegen (gratis "Personal Team").
+3. Xcode: Instellingen > Accounts > je Apple ID toevoegen.
 4. iPhone met de kabel aan de Mac, "Vertrouw deze computer".
    Op de iPhone: Instellingen > Privacy en beveiliging > Ontwikkelaarsmodus aan.
 5. `npx expo run:ios --device` en kies je iPhone.
 6. Op de iPhone: Instellingen > Algemeen > VPN en apparaatbeheer > ontwikkelaar vertrouwen.
 
 Daarna: `npm start` op de Mac (zelfde wifi als de iPhone) en de app openen.
+Zo'n ontwikkelversie werkt alleen terwijl `npm start` draait, en met een
+gratis Apple-account vervalt ze na 7 dagen. Testers gebruiken TestFlight.
 
-## Android
-De satellietkaart op Android heeft een Google Maps-sleutel nodig (`android.config.googleMaps.apiKey` in app.json). Op iPhone gebruikt de app Apple Kaarten, zonder sleutel.
+## Versies voor testers (EAS)
+
+```
+npx eas-cli build --platform android --profile preview      # Android: downloadlink
+npx eas-cli build --platform ios --profile production       # iPhone: voor TestFlight
+npx eas-cli submit --platform ios --latest
+```
+
+`npm run env:eas` zet de drie publieke instellingen uit `.env.local` één keer
+op EAS, zonder ze te tonen. Android heeft voor de satellietkaart een Google
+Maps-sleutel nodig: de EAS-variabele `GOOGLE_MAPS_ANDROID_KEY` (zie
+`app.config.js`). Op de iPhone gebruikt de app Apple Kaarten, zonder sleutel.
+
+## Controles
+
+```
+npm run typecheck
+npm run test:protocol
+```
+
+## Afspraken
+- Alleen data van het GPS-vest telt.
+- GPS-posities verlaten de telefoon alleen in een upload; de server bewaart de cijfers en grafieken, nooit de posities.
+- Velden, het gekoppelde vest, verborgen en opgeladen opnames blijven op de telefoon.
