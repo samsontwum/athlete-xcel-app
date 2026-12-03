@@ -15,9 +15,26 @@ import { t } from "../i18n";
 type Open = null | "edit" | "fields" | SettingsPart;
 type Header = { full_name: string | null; position: string | null; current_club: string | null; profile_photo_url: string | null };
 
-export default function Profile({ userId, name, email, role, onName }: { userId: string; name: string; email: string; role: string | null; onName: (name: string) => void }) {
+export type ProfileStart = { part: "fields" | "newField" | "settings"; n: number };
+
+export default function Profile({
+  userId,
+  name,
+  email,
+  role,
+  onName,
+  start,
+}: {
+  userId: string;
+  name: string;
+  email: string;
+  role: string | null;
+  onName: (name: string) => void;
+  /** Open on a part, from the menus on Home. */
+  start?: ProfileStart | null;
+}) {
   const { c } = useTheme();
-  const [open, setOpen] = useState<Open>(null);
+  const [open, setOpen] = useState<Open | "newField">(start?.part === "fields" || start?.part === "newField" ? start.part : null);
   const [header, setHeader] = useState<Header | null>(null);
   const isPlayer = role === "player";
 
@@ -38,7 +55,7 @@ export default function Profile({ userId, name, email, role, onName }: { userId:
   };
 
   if (open === "edit") return <ProfileEdit userId={userId} onBack={back} onSaved={onName} />;
-  if (open === "fields") return <Fields onBack={back} />;
+  if (open === "fields" || open === "newField") return <Fields onBack={back} startNew={open === "newField"} />;
   if (open) return <SettingsPage part={open} userId={userId} email={email} role={role} onBack={back} />;
 
   const shownName = header?.full_name || name || email;

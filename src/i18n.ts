@@ -624,6 +624,16 @@ const NL: Record<string, string> = {
   "Still recording: stop it with a short press, then read again.": "Neemt nog op: stop met een korte druk en lees dan opnieuw uit.",
   "This GPS file was already uploaded for another player.": "Dit GPS-bestand werd al opgeladen voor een andere speler.",
   "You can't upload data for this player.": "Je kan geen gegevens opladen voor deze speler.",
+  "Menu: account, fields, settings": "Menu: account, velden, instellingen",
+  "Quick: record, read, field, check-in": "Snel: opnemen, uitlezen, veld, check-in",
+  "Mark a field": "Veld aanduiden",
+  "Vest: record, read and upload": "Vest: opnemen, uitlezen en opladen",
+  "Read my vest": "Vest uitlezen",
+  "Today's check-in": "Check-in van vandaag",
+  "Last sessions": "Laatste sessies",
+  "Add": "Toevoegen",
+  "Start or stop a recording": "Opname starten of stoppen",
+  "Close": "Sluiten",
 };
 
 const FR: Record<string, string> = {
@@ -1243,6 +1253,16 @@ const FR: Record<string, string> = {
   "Still recording: stop it with a short press, then read again.": "Enregistre encore : arrêtez-le d'un appui court, puis relisez.",
   "This GPS file was already uploaded for another player.": "Ce fichier GPS a déjà été envoyé pour un autre joueur.",
   "You can't upload data for this player.": "Vous ne pouvez pas envoyer de données pour ce joueur.",
+  "Menu: account, fields, settings": "Menu : compte, terrains, réglages",
+  "Quick: record, read, field, check-in": "Rapide : enregistrer, lire, terrain, check-in",
+  "Mark a field": "Marquer un terrain",
+  "Vest: record, read and upload": "Gilet : enregistrer, lire et envoyer",
+  "Read my vest": "Lire mon gilet",
+  "Today's check-in": "Check-in du jour",
+  "Last sessions": "Dernières séances",
+  "Add": "Ajouter",
+  "Start or stop a recording": "Démarrer ou arrêter un enregistrement",
+  "Close": "Fermer",
 };
 
 const lang: Lang = (() => {

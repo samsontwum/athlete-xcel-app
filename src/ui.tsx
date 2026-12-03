@@ -7,7 +7,7 @@ import { t } from "./i18n";
 
 export function Page({ children }: { children: ReactNode }) {
   return (
-    <ScrollView contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: 130 }} keyboardShouldPersistTaps="handled">
       {children}
     </ScrollView>
   );

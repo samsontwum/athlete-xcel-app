@@ -67,6 +67,7 @@ export default function Vest({
 }
 
 function Search({ myVest, onPick, team, onTeamRead }: { myVest: MyVest | null; onPick: (vest: FoundVest) => void; team: Team | null; onTeamRead: () => void }) {
+  const { dark } = useTheme();
   const [vests, setVests] = useState<FoundVest[]>([]);
   const [battery, setBattery] = useState<BatteryReading | null>(null);
 
@@ -107,7 +108,7 @@ function Search({ myVest, onPick, team, onTeamRead }: { myVest: MyVest | null; o
         </Card>
       )}
       {myVest && !team && (
-        <Card onPress={() => onPick({ id: myVest.id, name: myVest.code, rssi: 0 })}>
+        <Card onPress={() => onPick({ id: myVest.id, name: myVest.code, rssi: 0 })} style={{ borderRadius: 24, borderWidth: 0, backgroundColor: dark ? "#1f3a2b" : "#d8f5e3", padding: 18 }}>
           <Label>{t("My vest")}</Label>
           <Strong>{myVest.nickname || myVest.code}</Strong>
           <Muted>

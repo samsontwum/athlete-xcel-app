@@ -1,35 +1,46 @@
-import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
-import { Button, Card, Label, Muted, Page, Stat, Strong, Title, Brand } from "../ui";
+import { useEffect, useMemo, useState } from "react";
+import { Pressable, Text, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
+import { Card, Label, Muted, Page, Strong } from "../ui";
 import { isTraining, type SessionRow } from "../sessions";
 import { loadBattery, type BatteryReading, type MyVest } from "../myVest";
 import { loadGoal } from "../goal";
 import { goalText, goalValue, type WeeklyGoal } from "../shared/weeklyGoal";
+import { calculateStreak } from "../shared/awards";
+import { Icon, PopMenu, RoundButton, type MenuItem } from "../nav";
 import { useTheme } from "../theme";
 import { formatDate, locale, t } from "../i18n";
 
-/* Home: your vest and its battery, the goal of the week, your last session. */
+/*
+ * Home in the new style: round buttons at the top (your initial opens the
+ * account menu, + the quick actions), two soft colour tiles, the goal of
+ * the week, the daily check-in and your last sessions.
+ */
+export type HomeAction = "vest" | "record" | "field" | "checkin" | "passport" | "fields" | "settings" | "signout" | "awards";
+
 export default function Home({
   isPlayer,
-  onCheckIn,
   name,
+  fullName,
+  club,
   myVest,
   rows,
-  onReadVest,
-  onFindVest,
+  onAction,
   onOpenSession,
 }: {
   isPlayer: boolean;
-  onCheckIn: () => void;
   name: string;
+  fullName: string;
+  club: string | null;
   myVest: MyVest | null;
   rows: SessionRow[] | null;
-  onReadVest: () => void;
-  onFindVest: () => void;
+  onAction: (action: HomeAction) => void;
   onOpenSession: (id: number) => void;
 }) {
+  const { c, dark } = useTheme();
   const [battery, setBattery] = useState<BatteryReading | null>(null);
   const [goal, setGoal] = useState<{ goal: WeeklyGoal; periodWeeks: number } | null>(null);
+  const [menu, setMenu] = useState<"account" | "quick" | null>(null);
 
   useEffect(() => {
     if (myVest) loadBattery(myVest.id).then(setBattery);
@@ -43,84 +54,145 @@ export default function Home({
       .catch(() => setGoal(null));
   }, [isPlayer, rows]);
 
-  const last = rows?.[0] ?? null;
+  const streak = useMemo(() => calculateStreak(rows ?? [], new Date(), goal?.periodWeeks ?? 1), [rows, goal]);
+  const latest = (rows ?? []).slice(0, 3);
   const one = (value: number | null) => (value === null ? "–" : Number(value).toFixed(1).replace(".", locale === "en-GB" ? "." : ","));
+  const initial = (fullName.trim()[0] ?? "?").toUpperCase();
+
+  const quick: MenuItem[] = [
+    { heading: t("Vest") },
+    { icon: "record", label: t("Start or stop a recording"), onPress: () => onAction("record") },
+    { icon: "download", label: t("Read my vest"), onPress: () => onAction("vest") },
+    "line",
+    { heading: t("Add") },
+    { icon: "map", label: t("Mark a field"), onPress: () => onAction("field") },
+    ...(isPlayer ? [{ icon: "heart" as const, label: t("Today's check-in"), onPress: () => onAction("checkin") }] : []),
+  ];
+  const account: MenuItem[] = [
+    ...(isPlayer ? [{ icon: "user" as const, label: t("My player passport"), onPress: () => onAction("passport") }] : []),
+    { icon: "field", label: t("My fields"), onPress: () => onAction("fields") },
+    { icon: "vest", label: t("My vest"), onPress: () => onAction("vest") },
+    "line",
+    { icon: "gear", label: t("Settings"), onPress: () => onAction("settings") },
+    { icon: "power", label: t("Sign out"), onPress: () => onAction("signout"), danger: true },
+  ];
 
   return (
     <Page>
-      <Brand />
-      <Title>{name ? t("Hello {name}", { name }) : "ATHLETE-XCEL"}</Title>
+      <View style={{ flexDirection: "row", alignItems: "center", marginTop: 4 }}>
+        <RoundButton label={t("Menu: account, fields, settings")} onPress={() => setMenu("account")} tint>
+          <Text style={{ fontSize: 19, fontWeight: "900", color: c.green }}>{initial}</Text>
+        </RoundButton>
+        <View style={{ flex: 1 }} />
+        <RoundButton label={t("Quick: record, read, field, check-in")} onPress={() => setMenu("quick")}>
+          <Icon name="plus" size={24} color={c.ink} />
+        </RoundButton>
+      </View>
+      <Text style={{ fontSize: 30, fontWeight: "900", color: c.ink, marginTop: 6, marginBottom: 2 }}>{name ? t("Hello {name}", { name }) : "ATHLETE-XCEL"}</Text>
 
-      <Card>
-        <Label>{t("My vest")}</Label>
-        {myVest ? (
-          <>
-            <Strong>{myVest.nickname || myVest.code}</Strong>
-            {!!myVest.nickname && <Muted>{myVest.code}</Muted>}
-            {battery && <BatteryLine reading={battery} />}
-            <Muted>{t("Start or stop a recording, or read the sessions.")}</Muted>
-            <Button label={t("Go to my vest")} onPress={onReadVest} />
-          </>
-        ) : (
-          <>
-            <Muted>{t("No vest linked yet. Search for your vest and choose it.")}</Muted>
-            <Button label={t("Search for vests")} onPress={onFindVest} />
-          </>
-        )}
-      </Card>
+      <View style={{ flexDirection: "row", gap: 12 }}>
+        <Tile
+          value={myVest ? (battery ? `${battery.percent}%` : "–") : "+"}
+          label={myVest ? t("My vest") : t("Link your vest")}
+          note={myVest && battery && battery.percent < 30 ? t("Charge it before the training.") : undefined}
+          bg={dark ? "#1f3a2b" : "#d8f5e3"}
+          line={dark ? "#2f6b48" : "#73cf98"}
+          onPress={() => onAction("vest")}
+        />
+        <Tile
+          value={String(streak.current)}
+          label={streak.periodWeeks > 1 ? (streak.current === 1 ? t("turn in a row") : t("turns in a row")) : streak.current === 1 ? t("week in a row") : t("weeks in a row")}
+          bg={dark ? "#3a3320" : "#fbeec7"}
+          line={dark ? "#6b5a2a" : "#f0c75a"}
+          onPress={() => onAction("awards")}
+        />
+      </View>
 
       {isPlayer && goal && <GoalCard goal={goal.goal} turn={goal.periodWeeks > 1} />}
 
       {isPlayer && (
-        <Card onPress={onCheckIn}>
-          <Label>{t("Daily check-in")}</Label>
-          <Strong>{t("How do you feel today?")}</Strong>
-          <Muted>{t("4 quick questions · 20 seconds")}</Muted>
+        <Card onPress={() => onAction("checkin")} style={{ borderRadius: 24, flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Label>{t("Daily check-in")}</Label>
+            <Strong>{t("How do you feel today?")}</Strong>
+            <Muted>{t("4 quick questions · 20 seconds")}</Muted>
+          </View>
+          <Text style={{ fontSize: 22, color: c.green, fontWeight: "800" }}>›</Text>
         </Card>
       )}
 
-      <Card>
-        <Label>{t("Last session")}</Label>
-        {!last ? (
-          <Muted>{rows === null ? t("Loading…") : t("No sessions yet")}</Muted>
-        ) : (
-          <>
-            <Strong>
-              {formatDate(last.match_date, { weekday: "long", day: "numeric", month: "long" })} · {isTraining(last) ? t("Training") : t("Match")}
-            </Strong>
-            {!!last.opponent && <Muted>{t("against {opponent}", { opponent: last.opponent })}</Muted>}
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 6 }}>
-              <Stat label={t("Distance")} value={one(last.distance_km)} unit="km" />
-              <Stat label={t("Top speed")} value={one(last.top_speed_kmh)} unit="km/h" />
-              <Stat label={t("Minutes")} value={last.minutes_played === null ? "–" : String(last.minutes_played)} />
-              <Stat label={t("Sprint distance")} value={last.sprint_distance_km === null ? "–" : Number(last.sprint_distance_km).toFixed(2)} unit="km" />
+      <Text style={{ fontSize: 17, fontWeight: "800", color: c.ink, marginTop: 6 }}>{t("Last sessions")}</Text>
+      {latest.length === 0 ? (
+        <Muted>{rows === null ? t("Loading…") : t("No sessions yet")}</Muted>
+      ) : (
+        <View style={{ backgroundColor: dark ? c.card : "#f2f0ea", borderRadius: 24, overflow: "hidden" }}>
+          {latest.map((row, index) => (
+            <Pressable
+              key={row.id}
+              onPress={() => onOpenSession(row.id)}
+              style={({ pressed }) => ({ paddingHorizontal: 18, paddingVertical: 14, gap: 4, borderTopWidth: index ? 1 : 0, borderTopColor: c.line, opacity: pressed ? 0.6 : 1 })}
+            >
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                <Text style={{ flex: 1, fontSize: 13, fontWeight: "600", color: c.muted }}>
+                  {isTraining(row) ? t("Training") : t("Match")}
+                  {row.opponent ? ` · ${t("against {opponent}", { opponent: row.opponent })}` : ""}
+                </Text>
+                <Text style={{ fontSize: 13, color: c.muted }}>{formatDate(row.match_date, { day: "numeric", month: "short" })}</Text>
+              </View>
+              <Text style={{ fontSize: 17, fontWeight: "800", color: c.ink }}>
+                {[row.distance_km !== null ? `${one(row.distance_km)} km` : null, row.top_speed_kmh !== null ? `${one(row.top_speed_kmh)} km/h` : null, row.minutes_played ? `${row.minutes_played} min` : null]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+
+      <PopMenu visible={menu === "quick"} side="right" items={quick} onClose={() => setMenu(null)} />
+      <PopMenu
+        visible={menu === "account"}
+        side="left"
+        items={account}
+        onClose={() => setMenu(null)}
+        header={
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 22, paddingTop: 8, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: c.line, marginBottom: 6 }}>
+            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: dark ? "#1f3a2b" : "#e6f2ea", alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ fontSize: 17, fontWeight: "900", color: c.green }}>{initial}</Text>
             </View>
-            <Button label={t("View the analysis")} onPress={() => onOpenSession(last.id)} secondary />
-          </>
-        )}
-      </Card>
+            <View style={{ flex: 1 }}>
+              <Strong>{fullName || name}</Strong>
+              {!!club && <Muted>{club}</Muted>}
+            </View>
+          </View>
+        }
+      />
     </Page>
   );
 }
 
-/* "Battery 82% · read today 20:41"; a warning when it is low. */
-function BatteryLine({ reading }: { reading: BatteryReading }) {
+/* A soft colour tile with a big number and a curly line, as in the new design. */
+function Tile({ value, label, note, bg, line, onPress }: { value: string; label: string; note?: string; bg: string; line: string; onPress: () => void }) {
   const { c } = useTheme();
-  const low = reading.percent < 30;
-  const when = new Date(reading.at);
-  const today = new Date().toDateString() === when.toDateString();
-  const time = when.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
-  const read = today ? t("read today at {time}", { time }) : t("read on {date}", { date: when.toLocaleDateString(locale, { day: "numeric", month: "short" }) });
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 }}>
-      <View style={{ width: 26, height: 13, borderRadius: 3, borderWidth: 1.5, borderColor: low ? c.error : c.muted, padding: 1.5 }}>
-        <View style={{ width: `${Math.max(6, reading.percent)}%`, height: "100%", borderRadius: 1, backgroundColor: low ? c.error : c.green }} />
-      </View>
-      <Text style={{ fontSize: 13, color: low ? c.error : c.muted, flexShrink: 1 }}>
-        {t("Battery {percent}%", { percent: reading.percent })} · {read}
-        {low ? ` · ${t("Charge it before the training.")}` : ""}
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({ flex: 1, height: 132, borderRadius: 24, backgroundColor: bg, padding: 18, justifyContent: "flex-end", overflow: "hidden", opacity: pressed ? 0.8 : 1 })}
+    >
+      <Svg width={120} height={110} viewBox="0 0 120 110" style={{ position: "absolute", right: -6, top: -8 }}>
+        <Path d="M20 0c10 18 40 12 46 30s-30 22-20 40 46 6 60 24" fill="none" stroke={line} strokeWidth={9} strokeLinecap="round" />
+      </Svg>
+      <Text style={{ fontSize: 38, fontWeight: "800", color: c.ink }}>{value}</Text>
+      <Text numberOfLines={2} style={{ fontSize: 15, fontWeight: "600", color: c.ink, marginTop: 4 }}>
+        {label}
       </Text>
-    </View>
+      {!!note && (
+        <Text numberOfLines={1} style={{ fontSize: 11, fontWeight: "700", color: c.error, marginTop: 2 }}>
+          {note}
+        </Text>
+      )}
+    </Pressable>
   );
 }
 
@@ -141,7 +213,7 @@ function GoalCard({ goal, turn }: { goal: WeeklyGoal; turn: boolean }) {
     goal.history.played > 0 ? t("Reached {done} of the last 4", { done: goal.history.done }) : null,
   ].filter(Boolean);
   return (
-    <Card>
+    <Card style={{ borderRadius: 24 }}>
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
         <View style={{ flex: 1, gap: 4 }}>
           <Label>{turn ? t("GOAL THIS TURN") : t("GOAL THIS WEEK")}</Label>

@@ -9,15 +9,16 @@ import { t } from "../i18n";
 import { searchPlaces, type Place } from "../placeSearch";
 import { loadMyVest } from "../myVest";
 import { VestConnection } from "../vest";
+import { useHideTabBar } from "../nav";
 
 /*
  * My fields: the list, and a new field marked on the satellite map by
  * tapping its four corners in order, then a name. Like "Mark on the map"
  * in the Action Tracer app.
  */
-export default function Fields({ onBack }: { onBack?: () => void }) {
+export default function Fields({ onBack, startNew }: { onBack?: () => void; startNew?: boolean }) {
   const [fields, setFields] = useState<Field[] | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(!!startNew);
 
   useEffect(() => {
     loadFields().then(setFields);
@@ -82,6 +83,7 @@ type Mode = "map" | "vest";
  */
 function MarkField({ onCancel, onSave }: { onCancel: () => void; onSave: (field: Field) => void }) {
   const { c } = useTheme();
+  useHideTabBar();
   const map = useRef<MapView>(null);
   const vest = useRef<VestConnection | null>(null);
   const [mode, setMode] = useState<Mode>("map");
