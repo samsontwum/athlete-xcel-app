@@ -15,7 +15,12 @@ import Awards from "./src/screens/Awards";
 import SessionDetail from "./src/screens/SessionDetail";
 import { loadTeam, type Team } from "./src/team";
 import Profile, { type ProfileStart } from "./src/screens/Profile";
-import { TabBar, TabBarVisibility, type Tab } from "./src/nav";
+import { TabBar, TabBarVisibility, type Tab, type TabItem } from "./src/nav";
+import TeamHome, { type TeamAction } from "./src/screens/team/TeamHome";
+import Squad from "./src/screens/team/Squad";
+import Training from "./src/screens/team/Training";
+import { loadClub, loadSquadFeel, type ClubContext, type SquadFeel } from "./src/club";
+import { t } from "./src/i18n";
 import CheckIn from "./src/screens/CheckIn";
 
 /*
@@ -72,6 +77,27 @@ function SignedIn({ session }: { session: Session }) {
   const [club, setClub] = useState<string | null>(null);
   const [profileStart, setProfileStart] = useState<ProfileStart | null>(null);
   const [barHidden, setBarHidden] = useState(false);
+  // Trainer mode (club owner or staff): the squad, how it feels, and the open player.
+  const [clubContext, setClubContext] = useState<ClubContext | null>(null);
+  const [clubError, setClubError] = useState("");
+  const [feel, setFeel] = useState<SquadFeel[]>([]);
+  const [squadOpen, setSquadOpen] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const isClub = role === "club";
+
+  const refreshClub = useCallback(() => {
+    loadClub()
+      .then((context) => {
+        setClubContext(context);
+        setClubError("");
+        loadSquadFeel(context).then(setFeel);
+      })
+      .catch((e) => setClubError(t(e instanceof Error ? e.message : String(e))));
+  }, []);
+
+  useEffect(() => {
+    if (isClub) refreshClub();
+  }, [isClub, refreshClub]);
 
   const refresh = useCallback(() => {
     loadMySessions(session.user.id)
@@ -114,8 +140,35 @@ function SignedIn({ session }: { session: Session }) {
     setOpenSession(null);
     setCheckIn(false);
     setProfileStart(null);
+    setSquadOpen(null);
+    setAdding(false);
     setTab(next);
   }
+
+  function onTeamAction(action: TeamAction) {
+    if (action === "vests") goTab("vest");
+    else if (action === "add") {
+      goTab("squad");
+      setAdding(true);
+    } else if (action === "training") goTab("training");
+    else if (action === "squad") goTab("squad");
+    else if (action === "settings") goTab("profile");
+    else supabase.auth.signOut();
+  }
+
+  const tabItems: TabItem[] = isClub
+    ? [
+        { id: "home", icon: "home", label: t("Home") },
+        { id: "squad", icon: "squad", label: t("Squad") },
+        { id: "training", icon: "whistle", label: t("Training") },
+        { id: "profile", icon: "profile", label: t("Profile") },
+      ]
+    : [
+        { id: "home", icon: "home", label: t("Home") },
+        { id: "stats", icon: "stats", label: t("Statistics") },
+        { id: "awards", icon: "awards", label: t("Awards") },
+        { id: "profile", icon: "profile", label: t("Profile") },
+      ];
 
   function onAction(action: HomeAction) {
     if (action === "vest" || action === "record") {
@@ -138,7 +191,33 @@ function SignedIn({ session }: { session: Session }) {
       <View style={{ flex: 1 }}>
         {openSession !== null && <SessionDetail id={openSession} userId={session.user.id} onBack={() => setOpenSession(null)} />}
         {openSession === null && tab === "home" && checkIn && <CheckIn userId={session.user.id} onBack={() => setCheckIn(false)} />}
-        {openSession === null && tab === "home" && !checkIn && (
+        {openSession === null && tab === "home" && isClub && (
+          <TeamHome
+            name={name.split(" ")[0]}
+            context={clubContext}
+            feel={feel}
+            error={clubError}
+            onPlayer={(id) => {
+              goTab("squad");
+              setSquadOpen(id);
+            }}
+            onAction={onTeamAction}
+          />
+        )}
+        {openSession === null && tab === "squad" && (
+          <Squad context={clubContext} feel={feel} open={squadOpen} onOpen={setSquadOpen} onSession={setOpenSession} adding={adding} onAdding={setAdding} />
+        )}
+        {openSession === null && tab === "training" && (
+          <Training
+            context={clubContext}
+            onPlayer={(id) => {
+              goTab("squad");
+              setSquadOpen(id);
+            }}
+            onChanged={refreshClub}
+          />
+        )}
+        {openSession === null && tab === "home" && !isClub && !checkIn && (
           <Home
             isPlayer={role === "player"}
             name={name.split(" ")[0]}
@@ -150,12 +229,23 @@ function SignedIn({ session }: { session: Session }) {
             onOpenSession={setOpenSession}
           />
         )}
-        {openSession === null && tab === "vest" && <Vest myVest={myVest} onMyVest={setMyVest} onUploaded={refresh} openMine={openMine} canUpload={role === "player"} team={team} onTeam={setTeam} />}
+        {openSession === null && tab === "vest" && <Vest
+            myVest={myVest}
+            onMyVest={setMyVest}
+            onUploaded={() => {
+              refresh();
+              if (isClub) refreshClub();
+            }}
+            openMine={openMine}
+            canUpload={role === "player"}
+            team={team}
+            onTeam={setTeam}
+          />}
         {openSession === null && tab === "stats" && <Stats rows={rows} error={rowsError} onOpen={setOpenSession} />}
         {openSession === null && tab === "awards" && <Awards userId={session.user.id} rows={rows} error={rowsError} isPlayer={role === "player"} />}
         {openSession === null && tab === "profile" && <Profile userId={session.user.id} name={name} email={session.user.email ?? ""} role={role} onName={setName} start={profileStart} />}
       </View>
-      {!barHidden && <TabBar tab={tab} onTab={goTab} />}
+      {!barHidden && <TabBar tab={tab} onTab={goTab} items={tabItems} />}
     </View>
     </TabBarVisibility.Provider>
   );

@@ -10,7 +10,7 @@ import { t } from "./i18n";
  * menus they open. Same look as the "new style" artboards of the design.
  */
 
-export type IconName = "home" | "stats" | "awards" | "profile" | "vest" | "plus" | "record" | "download" | "map" | "heart" | "gear" | "field" | "power" | "user";
+export type IconName = "home" | "stats" | "awards" | "profile" | "vest" | "plus" | "record" | "download" | "map" | "heart" | "gear" | "field" | "power" | "user" | "squad" | "whistle";
 
 export function Icon({ name, size = 22, color, width = 1.8 }: { name: IconName; size?: number; color: string; width?: number }) {
   const p = { fill: "none", stroke: color, strokeWidth: width, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -32,6 +32,20 @@ export function Icon({ name, size = 22, color, width = 1.8 }: { name: IconName; 
       )}
       {name === "vest" && <Path {...p} d="M8 3h2a2 2 0 0 0 4 0h2l3 4-2 3v11H7V10L5 7z" />}
       {name === "plus" && <Path {...p} d="M12 5v14M5 12h14" />}
+      {name === "squad" && (
+        <>
+          <Circle {...p} cx={9} cy={8} r={3.5} />
+          <Path {...p} d="M2.5 20c1-3.3 3.4-5 6.5-5s5.5 1.7 6.5 5" />
+          <Circle {...p} cx={17} cy={9} r={2.8} />
+          <Path {...p} d="M16.5 14.2c2.6.2 4.3 1.8 5 4.3" />
+        </>
+      )}
+      {name === "whistle" && (
+        <>
+          <Circle {...p} cx={9} cy={14} r={6} />
+          <Path {...p} d="M9 8h12v4h-6M3 4l3 3" />
+        </>
+      )}
       {name === "record" && (
         <>
           <Circle {...p} cx={12} cy={12} r={8} />
@@ -66,19 +80,15 @@ export function Icon({ name, size = 22, color, width = 1.8 }: { name: IconName; 
   );
 }
 
-export type Tab = "home" | "vest" | "stats" | "awards" | "profile";
+export type Tab = "home" | "vest" | "stats" | "awards" | "profile" | "squad" | "training";
 
 /** Height the floating bar takes at the bottom; pages leave this much room. */
 export const TAB_BAR_SPACE = 112;
 
-export function TabBar({ tab, onTab }: { tab: Tab; onTab: (tab: Tab) => void }) {
+export type TabItem = { id: Tab; icon: IconName; label: string };
+
+export function TabBar({ tab, onTab, items }: { tab: Tab; onTab: (tab: Tab) => void; items: TabItem[] }) {
   const { c, dark } = useTheme();
-  const items: { id: Tab; icon: IconName; label: string }[] = [
-    { id: "home", icon: "home", label: t("Home") },
-    { id: "stats", icon: "stats", label: t("Statistics") },
-    { id: "awards", icon: "awards", label: t("Awards") },
-    { id: "profile", icon: "profile", label: t("Profile") },
-  ];
   const vestOn = tab === "vest";
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", left: 14, right: 14, bottom: 14, flexDirection: "row", alignItems: "center", gap: 10 }}>
