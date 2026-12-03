@@ -7,6 +7,8 @@ import { sessionStart, toActionTracerJson } from "../exportSession";
 import { durationSeconds, sessionKey, SHORT_SECONDS } from "../hiddenSessions";
 import { loadUploaded, markUploaded } from "../uploaded";
 import { uploadSession } from "../upload";
+import { MatchQuestions, type MatchAnswers } from "../matchForm";
+import { NO_MATCH_DETAILS } from "../shared/matchDetails";
 import { loadFields, nearestField, type Field } from "../fields";
 import { playerOfVest, type Team, type TeamPlayer } from "../team";
 import { useTheme } from "../theme";
@@ -41,6 +43,8 @@ export default function TeamRead({ team, onBack, onUploaded }: { team: Team; onB
   const { c } = useTheme();
   const [type, setType] = useState<"training" | "match">("training");
   const [when, setWhen] = useState<When>("today");
+  // A match: the opponent and result, the same for every player.
+  const [answers, setAnswers] = useState<MatchAnswers>({ opponent: null, details: NO_MATCH_DETAILS });
   const [phase, setPhase] = useState<"setup" | "scanning" | "found" | "reading" | "done">("setup");
   const [rows, setRows] = useState<Row[]>([]);
   const [unlinked, setUnlinked] = useState(0);
@@ -112,7 +116,7 @@ export default function TeamRead({ team, onBack, onUploaded }: { team: Team; onB
           const field = nearestField(fields, points);
           // Same file content as when the player uploads it himself, so the platform can spot a recording uploaded twice.
           const json = toActionTracerJson(file, points, vest.name, "ATHLETE-XCEL app", field ? { name: field.name, corners: field.corners } : null);
-          const result = await uploadSession(json, type, player.id);
+          const result = await uploadSession(json, type, player.id, type === "match" ? answers : undefined);
           if (!result.ok) throw new Error(result.error === "signin" ? t("Please sign in again.") : result.error);
           await markUploaded(sessionKey(vest.id, file));
           uploaded++;
@@ -171,6 +175,14 @@ export default function TeamRead({ team, onBack, onUploaded }: { team: Team; onB
         />
         <Muted>{t("The field is chosen by itself: the nearest of your fields, if there is one within 250 m.")}</Muted>
       </Card>
+
+      {type === "match" && (
+        <Card>
+          <Strong>{t("About the match")}</Strong>
+          <Muted>{t("Optional, and the same for every player. Each player can add his position and his own mark later.")}</Muted>
+          <MatchQuestions value={answers} onChange={setAnswers} ownMatch={false} askPosition={false} />
+        </Card>
+      )}
 
       {!!error && <ErrorText>{error}</ErrorText>}
       {(phase === "setup" || phase === "done") && <Button label={phase === "done" ? t("Search again") : t("Search for the vests")} onPress={scan} secondary={phase === "done"} />}

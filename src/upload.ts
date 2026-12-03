@@ -1,15 +1,25 @@
 import { File, Paths } from "expo-file-system";
 import { gzip } from "pako";
 import { SITE_URL, supabase } from "./supabase";
+import { appendMatchDetails, type MatchDetails } from "./shared/matchDetails";
+import type { FootballClub } from "./shared/footballClubs";
 
 /*
  * Sends one session to the platform, exactly like a raw file uploaded on
  * the website: the server reads the positions and calculates everything.
  */
-export type UploadResult = { ok: true; date: string | null } | { ok: false; error: string };
+export type UploadResult = { ok: true; date: string | null; id: number | null } | { ok: false; error: string };
 
-/** playerId: whose session it is; a trainer uploads for a player of his club (the server checks it). */
-export async function uploadSession(json: object, sessionType: "match" | "training", playerId?: string): Promise<UploadResult> {
+/**
+ * playerId: whose session it is; a trainer uploads for a player of his club (the server checks it).
+ * match: the optional answers for a match (opponent, result, position, own mark and note).
+ */
+export async function uploadSession(
+  json: object,
+  sessionType: "match" | "training",
+  playerId?: string,
+  match?: { opponent: FootballClub | null; details: MatchDetails }
+): Promise<UploadResult> {
   const {
     data: { session },
   } = await supabase.auth.getSession();
@@ -26,6 +36,13 @@ export async function uploadSession(json: object, sessionType: "match" | "traini
   form.append("encoding", "gzip");
   form.append("playerId", playerId ?? session.user.id);
   form.append("sessionType", sessionType);
+  if (sessionType === "match" && match) {
+    if (match.opponent) {
+      form.append("opponentClubId", match.opponent.id);
+      form.append("opponent", match.opponent.name);
+    }
+    appendMatchDetails(form, match.details);
+  }
 
   try {
     const response = await fetch(`${SITE_URL}/api/gps-session`, {
@@ -33,9 +50,9 @@ export async function uploadSession(json: object, sessionType: "match" | "traini
       headers: { Authorization: `Bearer ${session.access_token}` },
       body: form,
     });
-    const body = (await response.json().catch(() => null)) as { error?: string; session?: { match_date?: string } } | null;
+    const body = (await response.json().catch(() => null)) as { error?: string; session?: { id?: number; match_date?: string } } | null;
     if (!response.ok) return { ok: false, error: body?.error ?? `HTTP ${response.status}` };
-    return { ok: true, date: body?.session?.match_date ?? null };
+    return { ok: true, date: body?.session?.match_date ?? null, id: body?.session?.id ?? null };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) };
   } finally {

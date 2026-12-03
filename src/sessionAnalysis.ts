@@ -26,7 +26,12 @@ export type AnalysisRow = {
   origin: string | null;
   review_status: string | null;
   opponent: string | null;
+  opponent_club_id: string | null;
   attack_direction: string | null;
+  team_score: number | null;
+  opponent_score: number | null;
+  venue: string | null;
+  played_position: string | null;
 };
 
 export type Views = {
@@ -43,7 +48,7 @@ export async function loadAnalysis(id: number): Promise<{ row: AnalysisRow; view
     supabase
       .from("performance_data")
       .select(
-        "id, player_id, match_date, session_type, minutes_played, distance_km, high_intensity_distance_km, sprint_distance_km, top_speed_kmh, accelerations, decelerations, source, origin, review_status, opponent, attack_direction"
+        "id, player_id, match_date, session_type, minutes_played, distance_km, high_intensity_distance_km, sprint_distance_km, top_speed_kmh, accelerations, decelerations, source, origin, review_status, opponent, opponent_club_id, attack_direction, team_score, opponent_score, venue, played_position"
       )
       .eq("id", id)
       .maybeSingle(),

@@ -7,6 +7,7 @@ import { Heatmap, Intensity, SpeedZones, SprintMap } from "../charts";
 import Replay from "../replay";
 import type { AttackDirection } from "../shared/pitchHalves";
 import { CompareCard, HalvesCard } from "../sessionParts";
+import MatchCard from "../matchCard";
 import type { TrackView } from "../shared/trackViews";
 import { SITE_URL } from "../supabase";
 import { formatDate, locale, t } from "../i18n";
@@ -79,13 +80,9 @@ export default function SessionDetail({ id, userId, onBack }: { id: number; user
       <Back onPress={onBack} />
       <Label>{training ? t("TRAINING ANALYSIS") : t("MATCH ANALYSIS")}</Label>
       <Title>{row.match_date ? formatDate(row.match_date, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : t("No date")}</Title>
-      {(!!row.minutes_played || !!row.opponent) && (
-        <Muted>
-          {[row.minutes_played ? t("{minutes} minutes", { minutes: row.minutes_played }) : null, row.opponent ? t("against {opponent}", { opponent: row.opponent }) : null]
-            .filter(Boolean)
-            .join(" · ")}
-        </Muted>
-      )}
+      {!!row.minutes_played && <Muted>{t("{minutes} minutes", { minutes: row.minutes_played })}</Muted>}
+      {training && !!row.opponent && <Muted>{t("against {opponent}", { opponent: row.opponent })}</Muted>}
+      {!training && <MatchCard row={row} own={row.player_id === userId} onSaved={(saved) => setData((current) => (current ? { ...current, row: saved } : current))} />}
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
         <Stat label={t("Distance")} value={decimal(row.distance_km, 2)} unit="km" />

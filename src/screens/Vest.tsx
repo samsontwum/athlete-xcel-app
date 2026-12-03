@@ -8,6 +8,8 @@ import { metresBetween, type TrackPoint, type VestFile, type VestStatus } from "
 import { sessionDateTime, toActionTracerJson } from "../exportSession";
 import { loadBattery, saveBattery, saveMyVest, type BatteryReading, type MyVest } from "../myVest";
 import { uploadSession } from "../upload";
+import { MatchQuestions, type MatchAnswers } from "../matchForm";
+import { NO_MATCH_DETAILS } from "../shared/matchDetails";
 import { loadFields, nearestField, type Field } from "../fields";
 import { durationSeconds, loadHidden, saveHidden, sessionKey, SHORT_SECONDS } from "../hiddenSessions";
 import { linkVest, playerOfVest, withLink, type Team } from "../team";
@@ -630,6 +632,8 @@ function Result({
 }) {
   const { c } = useTheme();
   const [type, setType] = useState<"match" | "training">("match");
+  // Optional answers for a match: opponent, result, position, own mark and note.
+  const [answers, setAnswers] = useState<MatchAnswers>({ opponent: null, details: NO_MATCH_DETAILS });
   const [state, setState] = useState<"idle" | "busy" | "done">("idle");
   const [error, setError] = useState("");
   const [fields, setFields] = useState<Field[]>([]);
@@ -653,7 +657,7 @@ function Result({
   async function upload() {
     setError("");
     setState("busy");
-    const result = await uploadSession(json(), type, player?.id);
+    const result = await uploadSession(json(), type, player?.id, type === "match" ? answers : undefined);
     if (result.ok) {
       setState("done");
       onDone();
@@ -717,6 +721,15 @@ function Result({
             value={type}
             onChange={setType}
           />
+          {type === "match" && (
+            <>
+              <View style={{ height: 1, backgroundColor: c.line, marginVertical: 6 }} />
+              <Strong>{t("About the match")}</Strong>
+              <Muted>{t("All optional. You can also fill them in later.")}</Muted>
+              {/* A trainer never gives a mark for a player: only the player himself. */}
+              <MatchQuestions value={answers} onChange={setAnswers} ownMatch={!trainer} />
+            </>
+          )}
           <Button label={state === "busy" ? t("Uploading…") : t("Upload to ATHLETE-XCEL")} onPress={upload} disabled={state === "busy"} />
         </>
       )}
