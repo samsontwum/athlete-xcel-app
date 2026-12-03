@@ -15,7 +15,7 @@ import { t } from "../../i18n";
  * feels, the week's challenge and who is in form. Like the club home page
  * of the website.
  */
-export type TeamAction = "squad" | "training" | "vests" | "add" | "settings" | "signout";
+export type TeamAction = "squad" | "training" | "vests" | "startAll" | "stopAll" | "add" | "settings" | "signout";
 
 export default function TeamHome({
   name,
@@ -41,7 +41,11 @@ export default function TeamHome({
   }, [context, feel]);
 
   const quick: MenuItem[] = [
-    { icon: "vest", label: t("Read all vests"), onPress: () => onAction("vests") },
+    { heading: t("All vests of the team") },
+    { icon: "record", label: t("Start all"), onPress: () => onAction("startAll") },
+    { icon: "power", label: t("Stop all"), onPress: () => onAction("stopAll") },
+    { icon: "download", label: t("Read all and upload"), onPress: () => onAction("vests") },
+    "line",
     { icon: "user", label: t("Add players"), onPress: () => onAction("add") },
     "line",
     { icon: "stats", label: t("What to train on"), onPress: () => onAction("training") },
@@ -86,7 +90,7 @@ export default function TeamHome({
           <Text style={{ fontSize: 19, fontWeight: "900", color: c.green }}>{(context.club.name.trim()[0] ?? "?").toUpperCase()}</Text>
         </RoundButton>
         <View style={{ flex: 1 }} />
-        <RoundButton label={t("Quick: read vests, add players")} onPress={() => setMenu("quick")}>
+        <RoundButton label={t("Quick: start, stop and read all vests, add players")} onPress={() => setMenu("quick")}>
           <Icon name="plus" size={24} color={c.ink} />
         </RoundButton>
       </View>

@@ -83,6 +83,7 @@ function SignedIn({ session }: { session: Session }) {
   const [feel, setFeel] = useState<SquadFeel[]>([]);
   const [squadOpen, setSquadOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [teamStart, setTeamStart] = useState<{ mode: "read" | "start" | "stop"; n: number } | null>(null);
   const isClub = role === "club";
 
   const refreshClub = useCallback(() => {
@@ -142,11 +143,15 @@ function SignedIn({ session }: { session: Session }) {
     setProfileStart(null);
     setSquadOpen(null);
     setAdding(false);
+    setTeamStart(null);
     setTab(next);
   }
 
   function onTeamAction(action: TeamAction) {
-    if (action === "vests") goTab("vest");
+    if (action === "vests" || action === "startAll" || action === "stopAll") {
+      goTab("vest");
+      setTeamStart({ mode: action === "startAll" ? "start" : action === "stopAll" ? "stop" : "read", n: Date.now() });
+    }
     else if (action === "add") {
       goTab("squad");
       setAdding(true);
@@ -240,6 +245,7 @@ function SignedIn({ session }: { session: Session }) {
             canUpload={role === "player"}
             team={team}
             onTeam={setTeam}
+            teamStart={teamStart}
           />}
         {openSession === null && tab === "stats" && <Stats rows={rows} error={rowsError} onOpen={setOpenSession} />}
         {openSession === null && tab === "awards" && <Awards userId={session.user.id} rows={rows} error={rowsError} isPlayer={role === "player"} />}

@@ -13,6 +13,7 @@ import { durationSeconds, loadHidden, saveHidden, sessionKey, SHORT_SECONDS } fr
 import { linkVest, playerOfVest, withLink, type Team } from "../team";
 import { loadUploaded, markUploaded } from "../uploaded";
 import TeamRead from "./TeamRead";
+import TeamControl, { type ControlMode } from "./TeamControl";
 import { useTheme } from "../theme";
 import { Back, Busy, Button, Card, Choice, ErrorText, Input, Label, Muted, Page, Section, Strong, Title } from "../ui";
 import { t } from "../i18n";
@@ -29,6 +30,7 @@ export default function Vest({
   canUpload,
   team,
   onTeam,
+  teamStart,
 }: {
   myVest: MyVest | null;
   onMyVest: (vest: MyVest | null) => void;
@@ -40,9 +42,12 @@ export default function Vest({
   /** Trainer mode: the coach's club, players and vest links; null for a player. */
   team: Team | null;
   onTeam: (team: Team) => void;
+  /** Trainer mode: open straight on reading, starting or stopping all vests (from the + menu). */
+  teamStart?: { mode: "read" | ControlMode; n: number } | null;
 }) {
   const [reading, setReading] = useState<FoundVest | null>(null);
-  const [teamRead, setTeamRead] = useState(false);
+  const [teamRead, setTeamRead] = useState(teamStart?.mode === "read");
+  const [control, setControl] = useState<ControlMode | null>(teamStart && teamStart.mode !== "read" ? teamStart.mode : null);
 
   useEffect(() => {
     if (openMine && myVest) setReading({ id: myVest.id, name: myVest.code, rssi: 0 });
@@ -62,11 +67,12 @@ export default function Vest({
         onTeam={onTeam}
       />
     );
+  if (team && control) return <TeamControl team={team} mode={control} onBack={() => setControl(null)} />;
   if (team && teamRead) return <TeamRead team={team} onBack={() => setTeamRead(false)} onUploaded={onUploaded} />;
-  return <Search myVest={myVest} onPick={setReading} team={team} onTeamRead={() => setTeamRead(true)} />;
+  return <Search myVest={myVest} onPick={setReading} team={team} onTeamRead={() => setTeamRead(true)} onControl={setControl} />;
 }
 
-function Search({ myVest, onPick, team, onTeamRead }: { myVest: MyVest | null; onPick: (vest: FoundVest) => void; team: Team | null; onTeamRead: () => void }) {
+function Search({ myVest, onPick, team, onTeamRead, onControl }: { myVest: MyVest | null; onPick: (vest: FoundVest) => void; team: Team | null; onTeamRead: () => void; onControl: (mode: ControlMode) => void }) {
   const { dark } = useTheme();
   const [vests, setVests] = useState<FoundVest[]>([]);
   const [battery, setBattery] = useState<BatteryReading | null>(null);
@@ -103,6 +109,14 @@ function Search({ myVest, onPick, team, onTeamRead }: { myVest: MyVest | null; o
               players: team.players.length,
             })}
           </Muted>
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <Button label={t("Start all")} onPress={() => onControl("start")} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button label={t("Stop all")} onPress={() => onControl("stop")} secondary />
+            </View>
+          </View>
           <Button label={t("Read all vests")} onPress={onTeamRead} />
           <Muted>{t("After the session: every linked vest, one after the other, straight to the right player.")}</Muted>
         </Card>
