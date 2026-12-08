@@ -5,6 +5,7 @@ import { scanVests, VestConnection, type FoundVest } from "../vest";
 import { playerOfVest, type Team } from "../team";
 import { useTheme } from "../theme";
 import { Back, Busy, Button, Card, Muted, Page, Strong, Title } from "../ui";
+import { ScanPulse } from "../anim";
 import { t } from "../i18n";
 
 /*
@@ -32,6 +33,7 @@ export default function TeamControl({ team, mode, onBack }: { team: Team; mode: 
   const [phase, setPhase] = useState<"scanning" | "found" | "running" | "done">("scanning");
   const [rows, setRows] = useState<Row[]>([]);
   const [error, setError] = useState("");
+  const [seen, setSeen] = useState(0);
   const stopped = useRef(false);
   const start = mode === "start";
 
@@ -41,10 +43,12 @@ export default function TeamControl({ team, mode, onBack }: { team: Team; mode: 
     setError("");
     setRows([]);
     setPhase("scanning");
+    setSeen(0);
     const found: FoundVest[] = [];
     try {
       await scanVests((vest) => {
         if (!found.some((item) => item.id === vest.id)) found.push(vest);
+        setSeen(found.length);
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -129,7 +133,7 @@ export default function TeamControl({ team, mode, onBack }: { team: Team; mode: 
           : t("Stops the recording on every vest nearby. Then read them all to upload the sessions.")}
       </Muted>
       {!!error && <Text style={{ color: c.error }}>{error}</Text>}
-      {phase === "scanning" && <Busy text={t("Searching…")} />}
+      {phase === "scanning" && <ScanPulse count={seen} />}
 
       {phase !== "scanning" && (
         <>

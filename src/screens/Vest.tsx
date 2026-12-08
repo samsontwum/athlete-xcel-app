@@ -8,6 +8,7 @@ import { metresBetween, type TrackPoint, type VestFile, type VestStatus } from "
 import { sessionDateTime, toActionTracerJson } from "../exportSession";
 import { loadBattery, saveBattery, saveMyVest, type BatteryReading, type MyVest } from "../myVest";
 import { uploadSession } from "../upload";
+import { ReadFlow, ScanPulse, UploadRing } from "../anim";
 import { MatchQuestions, type MatchAnswers } from "../matchForm";
 import { NO_MATCH_DETAILS } from "../shared/matchDetails";
 import { loadFields, nearestField, type Field } from "../fields";
@@ -133,6 +134,7 @@ function Search({ myVest, onPick, team, onTeamRead, onControl }: { myVest: MyVes
         </Card>
       )}
       <Button label={scanning ? t("Searching…") : t("Search for vests")} onPress={scan} disabled={scanning} secondary={!!myVest} />
+      {scanning && <ScanPulse count={vests.length} />}
       <Muted>{t("Turn the vest on and close the Action Tracer app.")}</Muted>
       {!!error && <ErrorText>{error}</ErrorText>}
       {[...vests]
@@ -389,6 +391,8 @@ function Reader({
   const [files, setFiles] = useState<VestFile[] | null>(null);
   const [busy, setBusy] = useState(t("Connecting…"));
   const [progress, setProgress] = useState(0);
+  // The recording being read, for the progress animation.
+  const [reading, setReading] = useState<VestFile | null>(null);
   const [download, setDownload] = useState<Download | null>(null);
   const [error, setError] = useState("");
   const [hidden, setHidden] = useState<Set<string>>(new Set());
@@ -455,6 +459,7 @@ function Reader({
     setDownload(null);
     setProgress(0);
     setBusy(t("Downloading…"));
+    setReading(file);
     await activateKeepAwakeAsync().catch(() => undefined);
     const started = Date.now();
     try {
@@ -465,6 +470,7 @@ function Reader({
     } finally {
       deactivateKeepAwake();
       setBusy("");
+      setReading(null);
     }
   }
 
@@ -508,7 +514,11 @@ function Reader({
       <Back onPress={onBack} />
       <Title>{isMine && myVest?.nickname ? myVest.nickname : found.name}</Title>
       {!!error && <ErrorText>{error}</ErrorText>}
-      {!!busy && <Busy text={`${busy}${progress > 0 ? ` ${t("{count} positions", { count: progress })}` : ""}`} />}
+      {reading ? (
+        <ReadFlow count={progress} total={reading.length > 0 ? reading.length : null} />
+      ) : (
+        !!busy && <Busy text={`${busy}${progress > 0 ? ` ${t("{count} positions", { count: progress })}` : ""}`} />
+      )}
 
       {status && (
         <Card>
@@ -689,10 +699,13 @@ function Result({
             ? t("Link this vest to a player first (above), then upload.")
             : t("Sign in with a player account to upload. Trainers will get their own mode to read the vests of the team.")}
         </Muted>
+      ) : state === "busy" ? (
+        <UploadRing done={false} label={player ? t("Uploading for {name}…", { name: player.name }) : undefined} />
       ) : state === "done" ? (
-        <Strong color={c.green}>
-          {player ? t("Uploaded for {name}. You can see it on the platform.", { name: player.name }) : t("Uploaded. You can see it on the platform.")}
-        </Strong>
+        <UploadRing
+          done
+          label={player ? t("Uploaded for {name}. You can see it on the platform.", { name: player.name }) : t("Uploaded. You can see it on the platform.")}
+        />
       ) : (
         <>
           {player && <Strong>{t("For {name}", { name: player.name })}</Strong>}
@@ -730,7 +743,7 @@ function Result({
               <MatchQuestions value={answers} onChange={setAnswers} ownMatch={!trainer} />
             </>
           )}
-          <Button label={state === "busy" ? t("Uploading…") : t("Upload to ATHLETE-XCEL")} onPress={upload} disabled={state === "busy"} />
+          <Button label={t("Upload to ATHLETE-XCEL")} onPress={upload} />
         </>
       )}
       {!!error && <ErrorText>{error}</ErrorText>}

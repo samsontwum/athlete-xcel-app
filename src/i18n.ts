@@ -825,6 +825,13 @@ const NL: Record<string, string> = {
   "Full back": "Back",
   "Midfielder": "Middenvelder",
   "Winger": "Flankspeler",
+  "Searching for vests…": "Zoeken naar vesten…",
+  "1 vest found": "1 vest gevonden",
+  "Reading the vest": "Het vest wordt uitgelezen",
+  "Fetching positions": "Posities ophalen",
+  "Uploaded": "Opgeladen",
+  "Uploading to ATHLETE-XCEL…": "Opladen naar ATHLETE-XCEL…",
+  "Uploading for {name}…": "Opladen voor {name}…",
 };
 
 const FR: Record<string, string> = {
@@ -1645,6 +1652,13 @@ const FR: Record<string, string> = {
   "Full back": "Latéral",
   "Midfielder": "Milieu",
   "Winger": "Ailier",
+  "Searching for vests…": "Recherche des gilets…",
+  "1 vest found": "1 gilet trouvé",
+  "Reading the vest": "Lecture du gilet",
+  "Fetching positions": "Récupération des positions",
+  "Uploaded": "Envoyé",
+  "Uploading to ATHLETE-XCEL…": "Envoi vers ATHLETE-XCEL…",
+  "Uploading for {name}…": "Envoi pour {name}…",
 };
 
 export const lang: Lang = (() => {

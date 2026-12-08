@@ -7,6 +7,7 @@ import { sessionStart, toActionTracerJson } from "../exportSession";
 import { durationSeconds, sessionKey, SHORT_SECONDS } from "../hiddenSessions";
 import { loadUploaded, markUploaded } from "../uploaded";
 import { uploadSession } from "../upload";
+import { ReadFlow, ScanPulse } from "../anim";
 import { MatchQuestions, type MatchAnswers } from "../matchForm";
 import { NO_MATCH_DETAILS } from "../shared/matchDetails";
 import { loadFields, nearestField, type Field } from "../fields";
@@ -29,6 +30,8 @@ type Row = {
   uploaded: number;
   skipped: number;
   progress: number;
+  /** Positions in the recording being read (for the progress bar). */
+  total: number;
   message: string;
 };
 
@@ -48,6 +51,7 @@ export default function TeamRead({ team, onBack, onUploaded }: { team: Team; onB
   const [phase, setPhase] = useState<"setup" | "scanning" | "found" | "reading" | "done">("setup");
   const [rows, setRows] = useState<Row[]>([]);
   const [unlinked, setUnlinked] = useState(0);
+  const [seen, setSeen] = useState(0);
   const [error, setError] = useState("");
   const stop = useRef(false);
 
@@ -65,11 +69,13 @@ export default function TeamRead({ team, onBack, onUploaded }: { team: Team; onB
     setError("");
     setRows([]);
     setUnlinked(0);
+    setSeen(0);
     setPhase("scanning");
     const found: FoundVest[] = [];
     try {
       await scanVests((vest) => {
         if (!found.some((item) => item.id === vest.id)) found.push(vest);
+        setSeen(found.length);
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -81,7 +87,7 @@ export default function TeamRead({ team, onBack, onUploaded }: { team: Team; onB
       .filter((item): item is { vest: FoundVest; player: TeamPlayer } => item.player !== null)
       .sort((a, b) => a.player.name.localeCompare(b.player.name));
     setUnlinked(found.length - linked.length);
-    setRows(linked.map(({ vest, player }) => ({ vest, player, state: "waiting", uploaded: 0, skipped: 0, progress: 0, message: "" })));
+    setRows(linked.map(({ vest, player }) => ({ vest, player, state: "waiting", uploaded: 0, skipped: 0, progress: 0, total: 0, message: "" })));
     setPhase("found");
   }
 
@@ -106,7 +112,7 @@ export default function TeamRead({ team, onBack, onUploaded }: { team: Team; onB
         let skipped = files.length - todo.length;
         for (const file of todo) {
           if (stop.current) break;
-          update(index, { state: "downloading", progress: 0 });
+          update(index, { state: "downloading", progress: 0, total: file.length });
           const points = await connection.download(file, (count) => update(index, { progress: count }));
           if (!points.length || points[points.length - 1].ms < 60000) {
             skipped++;
@@ -140,6 +146,7 @@ export default function TeamRead({ team, onBack, onUploaded }: { team: Team; onB
   }
 
   const total = rows.reduce((sum, row) => sum + row.uploaded, 0);
+  const reading = rows.find((row) => row.state === "downloading") ?? null;
 
   return (
     <Page>
@@ -186,7 +193,7 @@ export default function TeamRead({ team, onBack, onUploaded }: { team: Team; onB
 
       {!!error && <ErrorText>{error}</ErrorText>}
       {(phase === "setup" || phase === "done") && <Button label={phase === "done" ? t("Search again") : t("Search for the vests")} onPress={scan} secondary={phase === "done"} />}
-      {phase === "scanning" && <Busy text={t("Searching…")} />}
+      {phase === "scanning" && <ScanPulse count={seen} />}
 
       {phase !== "setup" && phase !== "scanning" && (
         <>
@@ -205,6 +212,9 @@ export default function TeamRead({ team, onBack, onUploaded }: { team: Team; onB
                 </View>
               ))}
             </Card>
+          )}
+          {phase === "reading" && reading && (
+            <ReadFlow title={reading.player.name} count={reading.progress} total={reading.total > 0 ? reading.total : null} />
           )}
           {phase === "found" && rows.length > 0 && <Button label={t("Read all and upload")} onPress={readAll} />}
           {phase === "reading" && (
