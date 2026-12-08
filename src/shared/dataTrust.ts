@@ -74,7 +74,7 @@ export const FLAG_LABELS: Record<string, string> = {
   gps_duration_mismatch: "Session length does not match the GPS track",
   gps_large_area: "GPS track far larger than a football pitch",
   gps_too_smooth: "GPS track too smooth to be a real recording",
-  gps_export_file: "Match from a TCX export: check that it comes from the vest",
+  gps_export_file: "Match from a TCX or GPX export: check that it comes from a GPS vest",
 };
 
 export function flagLabel(flag: string) {

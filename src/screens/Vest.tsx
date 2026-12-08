@@ -9,6 +9,7 @@ import { sessionDateTime, toActionTracerJson } from "../exportSession";
 import { loadBattery, saveBattery, saveMyVest, type BatteryReading, type MyVest } from "../myVest";
 import { uploadSession } from "../upload";
 import { ReadFlow, ScanPulse, UploadRing } from "../anim";
+import FileUpload, { OtherVestCard } from "./FileUpload";
 import { MatchQuestions, type MatchAnswers } from "../matchForm";
 import { NO_MATCH_DETAILS } from "../shared/matchDetails";
 import { loadFields, nearestField, type Field } from "../fields";
@@ -49,6 +50,8 @@ export default function Vest({
   teamStart?: { mode: "read" | ControlMode; n: number } | null;
 }) {
   const [reading, setReading] = useState<FoundVest | null>(null);
+  // A GPS file of another vest, picked on the phone.
+  const [gpsFile, setGpsFile] = useState<{ uri: string; name: string; size: number | null } | null>(null);
   const [teamRead, setTeamRead] = useState(teamStart?.mode === "read");
   const [control, setControl] = useState<ControlMode | null>(teamStart && teamStart.mode !== "read" ? teamStart.mode : null);
 
@@ -70,12 +73,37 @@ export default function Vest({
         onTeam={onTeam}
       />
     );
+  if (gpsFile) return <FileUpload file={gpsFile} onBack={() => setGpsFile(null)} onUploaded={onUploaded} />;
   if (team && control) return <TeamControl team={team} mode={control} onBack={() => setControl(null)} />;
   if (team && teamRead) return <TeamRead team={team} onBack={() => setTeamRead(false)} onUploaded={onUploaded} />;
-  return <Search myVest={myVest} onPick={setReading} team={team} onTeamRead={() => setTeamRead(true)} onControl={setControl} />;
+  return (
+    <Search
+      myVest={myVest}
+      onPick={setReading}
+      team={team}
+      onTeamRead={() => setTeamRead(true)}
+      onControl={setControl}
+      onFile={canUpload && !team ? setGpsFile : null}
+    />
+  );
 }
 
-function Search({ myVest, onPick, team, onTeamRead, onControl }: { myVest: MyVest | null; onPick: (vest: FoundVest) => void; team: Team | null; onTeamRead: () => void; onControl: (mode: ControlMode) => void }) {
+function Search({
+  myVest,
+  onPick,
+  team,
+  onTeamRead,
+  onControl,
+  onFile,
+}: {
+  myVest: MyVest | null;
+  onPick: (vest: FoundVest) => void;
+  team: Team | null;
+  onTeamRead: () => void;
+  onControl: (mode: ControlMode) => void;
+  /** A player with a vest of another brand uploads its GPS file. */
+  onFile: ((file: { uri: string; name: string; size: number | null }) => void) | null;
+}) {
   const { dark } = useTheme();
   const [vests, setVests] = useState<FoundVest[]>([]);
   const [battery, setBattery] = useState<BatteryReading | null>(null);
@@ -149,6 +177,7 @@ function Search({ myVest, onPick, team, onTeamRead, onControl }: { myVest: MyVes
             </Muted>
           </Card>
         ))}
+      {onFile && <OtherVestCard onPicked={onFile} />}
       {team ? <TeamGuide /> : <Guide hasVest={!!myVest} />}
     </Page>
   );

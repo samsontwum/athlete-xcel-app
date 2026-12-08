@@ -20,19 +20,46 @@ export async function uploadSession(
   playerId?: string,
   match?: { opponent: FootballClub | null; details: MatchDetails }
 ): Promise<UploadResult> {
+  // A session at 10 positions per second is several MB of text: send it zipped,
+  // as the website does (the server unzips it).
+  return send(gzip(JSON.stringify(json)), sessionType, playerId, match);
+}
+
+/**
+ * A GPS file from another vest's app (GPX or TCX), picked on the phone.
+ * The server reads it like the website does; a match from it waits for an admin check.
+ */
+export async function uploadFile(
+  uri: string,
+  sessionType: "match" | "training",
+  match?: { opponent: FootballClub | null; details: MatchDetails }
+): Promise<UploadResult> {
+  let bytes: Uint8Array;
+  try {
+    bytes = await new File(uri).bytes();
+  } catch {
+    return { ok: false, error: "The file could not be opened. Choose it again." };
+  }
+  return send(gzip(bytes), sessionType, undefined, match);
+}
+
+async function send(
+  zipped: Uint8Array,
+  sessionType: "match" | "training",
+  playerId?: string,
+  match?: { opponent: FootballClub | null; details: MatchDetails }
+): Promise<UploadResult> {
   const {
     data: { session },
   } = await supabase.auth.getSession();
   if (!session) return { ok: false, error: "signin" };
 
-  // A session at 10 positions per second is several MB of text: send it zipped,
-  // as the website does (the server unzips it).
-  const file = new File(Paths.cache, `session-${Date.now()}.json.gz`);
-  await file.write(gzip(JSON.stringify(json)));
+  const file = new File(Paths.cache, `session-${Date.now()}.gz`);
+  await file.write(zipped);
 
   const form = new FormData();
   // An expo-file-system File is a Blob, which the app's fetch can send as a file part.
-  form.append("file", file as unknown as Blob, "session.json.gz");
+  form.append("file", file as unknown as Blob, "session.gz");
   form.append("encoding", "gzip");
   form.append("playerId", playerId ?? session.user.id);
   form.append("sessionType", sessionType);

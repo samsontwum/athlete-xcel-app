@@ -832,6 +832,16 @@ const NL: Record<string, string> = {
   "Uploaded": "Opgeladen",
   "Uploading to ATHLETE-XCEL…": "Opladen naar ATHLETE-XCEL…",
   "Uploading for {name}…": "Opladen voor {name}…",
+  "Choose a GPX or TCX file. Export it from your vest's app first.": "Kies een GPX- of TCX-bestand. Exporteer het eerst in de app van je vest.",
+  "Another GPS vest?": "Ander GPS-vest?",
+  "Upload a GPS file": "GPS-bestand opladen",
+  "Export the session from your vest's app as a GPX or TCX file, then choose it here: from Files, a download or a message.": "Exporteer de sessie in de app van je vest als GPX- of TCX-bestand en kies het hier: uit Bestanden, een download of een bericht.",
+  "Choose a file": "Bestand kiezen",
+  "A match from a file of another vest is checked by our team before it counts for scouts. You see it on your own page right away.": "Een match uit een bestand van een ander vest wordt eerst door ons team nagekeken voor ze meetelt voor scouts. Op je eigen pagina zie je ze meteen.",
+  "A training shows on your page right away.": "Een training zie je meteen op je pagina.",
+  "The file could not be opened. Choose it again.": "Het bestand kon niet geopend worden. Kies het opnieuw.",
+  "This GPS file could not be read. Upload a raw Action Tracer file, or a TCX or GPX file with GPS positions.": "Dit GPS-bestand kon niet gelezen worden. Laad een ruw Action Tracer-bestand op, of een TCX- of GPX-bestand met GPS-posities.",
+  "This GPS file is too large.": "Dit GPS-bestand is te groot.",
 };
 
 const FR: Record<string, string> = {
@@ -1659,6 +1669,17 @@ const FR: Record<string, string> = {
   "Uploaded": "Envoyé",
   "Uploading to ATHLETE-XCEL…": "Envoi vers ATHLETE-XCEL…",
   "Uploading for {name}…": "Envoi pour {name}…",
+
+  "Choose a GPX or TCX file. Export it from your vest's app first.": "Choisis un fichier GPX ou TCX. Exporte-le d'abord depuis l'app de ton gilet.",
+  "Another GPS vest?": "Un autre gilet GPS ?",
+  "Upload a GPS file": "Envoyer un fichier GPS",
+  "Export the session from your vest's app as a GPX or TCX file, then choose it here: from Files, a download or a message.": "Exporte la séance depuis l'app de ton gilet en fichier GPX ou TCX, puis choisis-le ici : dans Fichiers, un téléchargement ou un message.",
+  "Choose a file": "Choisir un fichier",
+  "A match from a file of another vest is checked by our team before it counts for scouts. You see it on your own page right away.": "Un match venant du fichier d'un autre gilet est vérifié par notre équipe avant de compter pour les scouts. Tu le vois tout de suite sur ta page.",
+  "A training shows on your page right away.": "Un entraînement apparaît tout de suite sur ta page.",
+  "The file could not be opened. Choose it again.": "Le fichier n'a pas pu être ouvert. Choisis-le à nouveau.",
+  "This GPS file could not be read. Upload a raw Action Tracer file, or a TCX or GPX file with GPS positions.": "Ce fichier GPS n'a pas pu être lu. Envoie un fichier brut Action Tracer, ou un fichier TCX ou GPX avec des positions GPS.",
+  "This GPS file is too large.": "Ce fichier GPS est trop volumineux.",
 };
 
 export const lang: Lang = (() => {
