@@ -842,6 +842,12 @@ const NL: Record<string, string> = {
   "The file could not be opened. Choose it again.": "Het bestand kon niet geopend worden. Kies het opnieuw.",
   "This GPS file could not be read. Upload a raw Action Tracer file, or a TCX or GPX file with GPS positions.": "Dit GPS-bestand kon niet gelezen worden. Laad een ruw Action Tracer-bestand op, of een TCX- of GPX-bestand met GPS-posities.",
   "This GPS file is too large.": "Dit GPS-bestand is te groot.",
+  "In the direction of play": "In speelrichting",
+  "Per half": "Per helft",
+  "Whole match": "Hele match",
+  "Whole match as played": "Hele match zoals gespeeld",
+  "Each half as it was played. Teams change ends at half-time, so the player is on the other side of the drawing after the break.": "Elke helft zoals ze gespeeld werd. Bij de rust wisselen de ploegen van kant, dus na de rust staat de speler aan de andere kant van de tekening.",
+  "Both halves together as they were played, without turning the second half.": "Beide helften samen zoals ze gespeeld werden, zonder de tweede helft om te draaien.",
 };
 
 const FR: Record<string, string> = {
@@ -1680,6 +1686,12 @@ const FR: Record<string, string> = {
   "The file could not be opened. Choose it again.": "Le fichier n'a pas pu être ouvert. Choisis-le à nouveau.",
   "This GPS file could not be read. Upload a raw Action Tracer file, or a TCX or GPX file with GPS positions.": "Ce fichier GPS n'a pas pu être lu. Envoie un fichier brut Action Tracer, ou un fichier TCX ou GPX avec des positions GPS.",
   "This GPS file is too large.": "Ce fichier GPS est trop volumineux.",
+  "In the direction of play": "Sens du jeu",
+  "Per half": "Par mi-temps",
+  "Whole match": "Tout le match",
+  "Whole match as played": "Tout le match tel que joué",
+  "Each half as it was played. Teams change ends at half-time, so the player is on the other side of the drawing after the break.": "Chaque mi-temps telle qu'elle a été jouée. Les équipes changent de côté à la mi-temps : après la pause, le joueur est de l'autre côté du dessin.",
+  "Both halves together as they were played, without turning the second half.": "Les deux mi-temps ensemble telles qu'elles ont été jouées, sans retourner la seconde.",
 };
 
 export const lang: Lang = (() => {

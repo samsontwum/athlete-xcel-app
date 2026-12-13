@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useTheme } from "./theme";
-import { Card, ErrorText, Muted } from "./ui";
+import { Card, Choice, ErrorText, Muted } from "./ui";
 import { COMPARE_COLORS, CompareRadar, Heatmap } from "./charts";
-import { alignedHeatmap, halfHeatmap, suggestDirection, zoneShares, type AttackDirection, type HalvesView } from "./shared/pitchHalves";
+import { alignedHeatmap, halfHeatmap, suggestDirection, wholeHeatmap, zoneShares, type AttackDirection, type HalvesView } from "./shared/pitchHalves";
 import { COMPARE_METRICS, SESSION_MIN_MINUTES, sessionProfile, type CompareProfile } from "./shared/playerCompare";
 import { isTrainingSession } from "./shared/sessionMath";
 import { loadAverage, loadPosition, saveDirection, type AnalysisRow } from "./sessionAnalysis";
@@ -53,6 +53,8 @@ export function HalvesCard({
   const suggestion = useMemo(() => suggestDirection(halves, position), [halves, position]);
   const shares = useMemo(() => (direction ? zoneShares(halves, direction) : null), [halves, direction]);
   const minutes = (index: 0 | 1) => Math.round(halves.halves[index].seconds / 60);
+  // Once the direction is known: the map in the direction of play, each half as played, or the whole match as played.
+  const [show, setShow] = useState<"play" | "halves" | "whole">("play");
 
   async function save(value: AttackDirection) {
     setBusy(true);
@@ -119,8 +121,30 @@ export function HalvesCard({
 
   return (
     <View style={{ gap: 10 }}>
-      <Heatmap view={alignedHeatmap(halves, direction)} title={t("Heat map in the direction of play")} play />
-      {shares && (
+      <Choice
+        options={[
+          { value: "play", label: t("In the direction of play") },
+          { value: "halves", label: t("Per half") },
+          { value: "whole", label: t("Whole match") },
+        ]}
+        value={show}
+        onChange={setShow}
+      />
+      {show === "halves" && (
+        <>
+          <Heatmap view={halfHeatmap(halves, 0)} title={t("1st half · {min} min", { min: minutes(0) })} />
+          <Heatmap view={halfHeatmap(halves, 1)} title={t("2nd half · {min} min", { min: minutes(1) })} />
+          <Small>{t("Each half as it was played. Teams change ends at half-time, so the player is on the other side of the drawing after the break.")}</Small>
+        </>
+      )}
+      {show === "whole" && (
+        <>
+          <Heatmap view={wholeHeatmap(halves)} title={t("Whole match as played")} />
+          <Small>{t("Both halves together as they were played, without turning the second half.")}</Small>
+        </>
+      )}
+      {show === "play" && <Heatmap view={alignedHeatmap(halves, direction)} title={t("Heat map in the direction of play")} play />}
+      {show === "play" && shares && (
         <>
           <Title>{t("Where on the pitch")}</Title>
           <Small>

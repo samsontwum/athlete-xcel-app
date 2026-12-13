@@ -109,6 +109,13 @@ export function halfHeatmap(view: HalvesView, index: 0 | 1): HeatmapView {
   return { columns: view.columns, rows: view.rows, lengthM: view.lengthM, widthM: view.widthM, sampleSeconds: 1, cells: view.halves[index].cells };
 }
 
+/** Both halves added together as they were played, not turned: the whole match as on the pitch. */
+export function wholeHeatmap(view: HalvesView): HeatmapView {
+  const [first, second] = view.halves;
+  const cells = first.cells.map((value, index) => value + (second.cells[index] ?? 0));
+  return { columns: view.columns, rows: view.rows, lengthM: view.lengthM, widthM: view.widthM, sampleSeconds: 1, cells };
+}
+
 export type ZoneShares = {
   minutes: [number, number];
   ownThird: number;
