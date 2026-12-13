@@ -8,6 +8,11 @@ import Replay from "../replay";
 import type { AttackDirection } from "../shared/pitchHalves";
 import { CompareCard, HalvesCard } from "../sessionParts";
 import MatchCard from "../matchCard";
+import { MetricSheet } from "../improveParts";
+import { levelOf } from "../improve";
+import { ownAverage, type MetricKey } from "../metricInfo";
+import { showMetric } from "./Stats";
+import type { SessionRow } from "../sessions";
 import type { TrackView } from "../shared/trackViews";
 import { SITE_URL } from "../supabase";
 import { formatDate, locale, t } from "../i18n";
@@ -17,13 +22,28 @@ import { formatDate, locale, t } from "../i18n";
  * the website: the key numbers, the heat map, sprints, intensity, speed
  * zones and the replay.
  */
-export default function SessionDetail({ id, userId, onBack }: { id: number; userId: string; onBack: () => void }) {
+export default function SessionDetail({
+  id,
+  userId,
+  onBack,
+  ownRows,
+  dateOfBirth,
+}: {
+  id: number;
+  userId: string;
+  onBack: () => void;
+  /** The signed-in player's own sessions, for "your average" in the explanations. */
+  ownRows?: SessionRow[] | null;
+  dateOfBirth?: string | null;
+}) {
   const { c } = useTheme();
   const [data, setData] = useState<{ row: AnalysisRow; views: Views } | null | undefined>(undefined);
   const [error, setError] = useState("");
   const [track, setTrack] = useState<TrackView | null>(null);
   // The direction of play once it is changed here (else the saved one).
   const [direction, setDirection] = useState<AttackDirection | null | undefined>(undefined);
+  // "What does this mean?" for the number that was tapped.
+  const [info, setInfo] = useState<{ metric: MetricKey; value: string } | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -85,12 +105,22 @@ export default function SessionDetail({ id, userId, onBack }: { id: number; user
       {!training && <MatchCard row={row} own={row.player_id === userId} onSaved={(saved) => setData((current) => (current ? { ...current, row: saved } : current))} />}
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-        <Stat label={t("Distance")} value={decimal(row.distance_km, 2)} unit="km" />
-        <Stat label={t("Top speed")} value={decimal(row.top_speed_kmh, 1)} unit="km/h" />
-        <Stat label={t("High intensity")} value={decimal(row.high_intensity_distance_km, 2)} unit="km" />
-        <Stat label={t("Sprint distance")} value={decimal(row.sprint_distance_km, 2)} unit="km" />
-        <Stat label={t("Accelerations")} value={decimal(row.accelerations, 0)} />
-        <Stat label={t("Decelerations")} value={decimal(row.decelerations, 0)} />
+        <Stat label={t("Distance")} value={decimal(row.distance_km, 2)} unit="km" onInfo={() => setInfo({ metric: "distance", value: `${decimal(row.distance_km, 2)} km` })} />
+        <Stat label={t("Top speed")} value={decimal(row.top_speed_kmh, 1)} unit="km/h" onInfo={() => setInfo({ metric: "top_speed", value: `${decimal(row.top_speed_kmh, 1)} km/h` })} />
+        <Stat
+          label={t("High intensity")}
+          value={decimal(row.high_intensity_distance_km, 2)}
+          unit="km"
+          onInfo={() => setInfo({ metric: "high_intensity", value: `${decimal(row.high_intensity_distance_km, 2)} km` })}
+        />
+        <Stat
+          label={t("Sprint distance")}
+          value={decimal(row.sprint_distance_km, 2)}
+          unit="km"
+          onInfo={() => setInfo({ metric: "sprint_distance", value: `${decimal(row.sprint_distance_km, 2)} km` })}
+        />
+        <Stat label={t("Accelerations")} value={decimal(row.accelerations, 0)} onInfo={() => setInfo({ metric: "accelerations", value: decimal(row.accelerations, 0) })} />
+        <Stat label={t("Decelerations")} value={decimal(row.decelerations, 0)} onInfo={() => setInfo({ metric: "decelerations", value: decimal(row.decelerations, 0) })} />
       </View>
 
       {details.length > 0 && (
@@ -147,6 +177,13 @@ export default function SessionDetail({ id, userId, onBack }: { id: number; user
       )}
       {hasCharts && <CompareCard row={row} />}
 
+      <MetricSheet
+        metric={info?.metric ?? null}
+        value={info?.value}
+        average={info && ownRows && row.player_id === userId ? showMetric(info.metric, ownAverage(ownRows, info.metric, training)) : null}
+        level={levelOf(row.player_id === userId ? dateOfBirth : null)}
+        onClose={() => setInfo(null)}
+      />
       <Button label={t("Open on the platform")} onPress={() => Linking.openURL(`${SITE_URL}/player/session?id=${row.id}`)} secondary />
     </Page>
   );

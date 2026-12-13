@@ -4,15 +4,29 @@ import { useTheme } from "../theme";
 import { Busy, Card, Choice, ErrorText, Muted, Page, Section, Stat, Title } from "../ui";
 import { inPeriod, isTraining, perMonth, summary, type Kind, type Period, type SessionRow } from "../sessions";
 import { formatDate, locale, t } from "../i18n";
+import Season from "../season";
+import { MetricSheet } from "../improveParts";
+import { levelOf } from "../improve";
+import { ownAverage, type MetricKey } from "../metricInfo";
 
 /*
  * Statistics in two calm parts: the numbers (this month, this year, all
  * time, with kilometres per month) and the list of sessions, matches and
  * trainings apart. Records and medals live in Awards.
  */
-type Part = "numbers" | "sessions";
+type Part = "numbers" | "season" | "sessions";
 
-export default function Stats({ rows, error, onOpen }: { rows: SessionRow[] | null; error: string; onOpen: (id: number) => void }) {
+export default function Stats({
+  rows,
+  error,
+  onOpen,
+  dateOfBirth,
+}: {
+  rows: SessionRow[] | null;
+  error: string;
+  onOpen: (id: number) => void;
+  dateOfBirth: string | null;
+}) {
   const [part, setPart] = useState<Part>("numbers");
   const [kind, setKind] = useState<Kind>("match");
   const chosen = useMemo(() => (rows ?? []).filter((row) => (kind === "training") === isTraining(row)), [rows, kind]);
@@ -23,6 +37,7 @@ export default function Stats({ rows, error, onOpen }: { rows: SessionRow[] | nu
       <Choice<Part>
         options={[
           { value: "numbers", label: t("Numbers") },
+          { value: "season", label: t("Season") },
           { value: "sessions", label: t("Sessions") },
         ]}
         value={part}
@@ -31,7 +46,8 @@ export default function Stats({ rows, error, onOpen }: { rows: SessionRow[] | nu
       <KindSwitch kind={kind} onChange={setKind} />
       {!!error && <ErrorText>{error}</ErrorText>}
       {rows === null && !error && <Busy text={t("Loading…")} />}
-      {rows && part === "numbers" && <Numbers chosen={chosen} kind={kind} />}
+      {rows && part === "numbers" && <Numbers chosen={chosen} kind={kind} dateOfBirth={dateOfBirth} />}
+      {rows && part === "season" && <Season rows={rows} training={kind === "training"} onOpen={onOpen} />}
       {rows && part === "sessions" && <List chosen={chosen} onOpen={onOpen} />}
     </Page>
   );
@@ -60,9 +76,30 @@ function KindSwitch({ kind, onChange }: { kind: Kind; onChange: (kind: Kind) => 
 
 const one = (value: number) => value.toFixed(1).replace(".", locale === "en-GB" ? "." : ",");
 
-function Numbers({ chosen, kind }: { chosen: SessionRow[]; kind: Kind }) {
+/* A metric with its unit, for the explanation sheet. */
+export function showMetric(metric: MetricKey, value: number | null) {
+  if (value === null) return null;
+  switch (metric) {
+    case "top_speed":
+      return `${one(value)} km/h`;
+    case "minutes":
+      return `${Math.round(value)} min`;
+    case "accelerations":
+    case "decelerations":
+      return String(Math.round(value));
+    case "sprint_distance":
+      return `${Math.round(value * 1000)} m`;
+    case "metres_per_minute":
+      return `${Math.round(value)} m/min`;
+    default:
+      return `${one(value)} km`;
+  }
+}
+
+function Numbers({ chosen, kind, dateOfBirth }: { chosen: SessionRow[]; kind: Kind; dateOfBirth: string | null }) {
   const { c } = useTheme();
   const [period, setPeriod] = useState<Period>("month");
+  const [info, setInfo] = useState<{ metric: MetricKey; value?: string } | null>(null);
   const numbers = useMemo(() => summary(chosen.filter((row) => inPeriod(row, period))), [chosen, period]);
   const months = useMemo(() => perMonth(chosen), [chosen]);
   const maxKm = Math.max(1, ...months.map((m) => m.km));
@@ -79,12 +116,24 @@ function Numbers({ chosen, kind }: { chosen: SessionRow[]; kind: Kind }) {
       />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
         <Stat label={kind === "match" ? t("Matches") : t("Trainings")} value={String(numbers.sessions)} />
-        <Stat label={t("Minutes")} value={String(Math.round(numbers.minutes))} />
-        <Stat label={t("Distance")} value={one(numbers.km)} unit="km" />
-        <Stat label={t("Per session")} value={one(numbers.kmPerSession)} unit="km" />
-        <Stat label={t("High intensity")} value={one(numbers.highIntensityKm)} unit="km" />
-        <Stat label={t("Top speed")} value={numbers.topSpeed ? one(numbers.topSpeed.value) : "–"} unit="km/h" />
+        <Stat label={t("Minutes")} value={String(Math.round(numbers.minutes))} onInfo={() => setInfo({ metric: "minutes" })} />
+        <Stat label={t("Distance")} value={one(numbers.km)} unit="km" onInfo={() => setInfo({ metric: "distance" })} />
+        <Stat label={t("Per session")} value={one(numbers.kmPerSession)} unit="km" onInfo={() => setInfo({ metric: "distance", value: `${one(numbers.kmPerSession)} km` })} />
+        <Stat label={t("High intensity")} value={one(numbers.highIntensityKm)} unit="km" onInfo={() => setInfo({ metric: "high_intensity" })} />
+        <Stat
+          label={t("Top speed")}
+          value={numbers.topSpeed ? one(numbers.topSpeed.value) : "–"}
+          unit="km/h"
+          onInfo={() => setInfo({ metric: "top_speed", value: numbers.topSpeed ? `${one(numbers.topSpeed.value)} km/h` : undefined })}
+        />
       </View>
+      <MetricSheet
+        metric={info?.metric ?? null}
+        value={info?.value}
+        average={info ? showMetric(info.metric, ownAverage(chosen, info.metric, kind === "training")) : null}
+        level={levelOf(dateOfBirth)}
+        onClose={() => setInfo(null)}
+      />
 
       <Section>{t("Kilometres per month")}</Section>
       <Card>

@@ -8,6 +8,8 @@ import { loadGoal } from "../goal";
 import { goalText, goalValue, type WeeklyGoal } from "../shared/weeklyGoal";
 import { calculateStreak } from "../shared/awards";
 import { Icon, PopMenu, RoundButton, type MenuItem } from "../nav";
+import { loadNextMatch, type NextMatch } from "../matchDay";
+import { AREA_TEXTS, playerFocus } from "../improve";
 import { useTheme } from "../theme";
 import { formatDate, locale, t } from "../i18n";
 
@@ -16,7 +18,7 @@ import { formatDate, locale, t } from "../i18n";
  * account menu, + the quick actions), two soft colour tiles, the goal of
  * the week, the daily check-in and your last sessions.
  */
-export type HomeAction = "vest" | "record" | "field" | "checkin" | "passport" | "fields" | "settings" | "signout" | "awards";
+export type HomeAction = "vest" | "record" | "field" | "checkin" | "passport" | "fields" | "settings" | "signout" | "awards" | "improve" | "matchday";
 
 export default function Home({
   isPlayer,
@@ -25,6 +27,7 @@ export default function Home({
   club,
   myVest,
   rows,
+  dateOfBirth,
   onAction,
   onOpenSession,
 }: {
@@ -34,6 +37,7 @@ export default function Home({
   club: string | null;
   myVest: MyVest | null;
   rows: SessionRow[] | null;
+  dateOfBirth: string | null;
   onAction: (action: HomeAction) => void;
   onOpenSession: (id: number) => void;
 }) {
@@ -41,6 +45,13 @@ export default function Home({
   const [battery, setBattery] = useState<BatteryReading | null>(null);
   const [goal, setGoal] = useState<{ goal: WeeklyGoal; periodWeeks: number } | null>(null);
   const [menu, setMenu] = useState<"account" | "quick" | null>(null);
+  const [next, setNext] = useState<NextMatch | null>(null);
+  // Reload the next match whenever Home shows again (it may have changed on the match day screen).
+  useEffect(() => {
+    loadNextMatch().then(setNext);
+  }, []);
+  const focus = useMemo(() => (isPlayer && rows ? playerFocus(rows, dateOfBirth) : null), [isPlayer, rows, dateOfBirth]);
+  const work = focus?.find((item) => item.ratio < 0.95) ?? null;
 
   useEffect(() => {
     if (myVest) loadBattery(myVest.id).then(setBattery);
@@ -67,6 +78,8 @@ export default function Home({
     { heading: t("Add") },
     { icon: "map", label: t("Mark a field"), onPress: () => onAction("field") },
     ...(isPlayer ? [{ icon: "heart" as const, label: t("Today's check-in"), onPress: () => onAction("checkin") }] : []),
+    { icon: "calendar", label: t("Match day"), onPress: () => onAction("matchday") },
+    ...(isPlayer ? [{ icon: "bolt" as const, label: t("Get better"), onPress: () => onAction("improve") }] : []),
   ];
   const account: MenuItem[] = [
     ...(isPlayer ? [{ icon: "user" as const, label: t("My player passport"), onPress: () => onAction("passport") }] : []),
@@ -116,6 +129,37 @@ export default function Home({
             <Label>{t("Daily check-in")}</Label>
             <Strong>{t("How do you feel today?")}</Strong>
             <Muted>{t("4 quick questions · 20 seconds")}</Muted>
+          </View>
+          <Text style={{ fontSize: 22, color: c.green, fontWeight: "800" }}>›</Text>
+        </Card>
+      )}
+
+      <Card onPress={() => onAction("matchday")} style={{ borderRadius: 24, flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <Icon name="calendar" size={26} color={c.green} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Label>{t("Match day")}</Label>
+          {next ? (
+            <>
+              <Strong>{matchWhen(next.at)}</Strong>
+              <Muted>{t("Your checklist for the vest")}</Muted>
+            </>
+          ) : (
+            <>
+              <Strong>{t("When is your next match?")}</Strong>
+              <Muted>{t("Checklist and a reminder the evening before")}</Muted>
+            </>
+          )}
+        </View>
+        <Text style={{ fontSize: 22, color: c.green, fontWeight: "800" }}>›</Text>
+      </Card>
+
+      {isPlayer && rows && rows.length > 0 && (
+        <Card onPress={() => onAction("improve")} style={{ borderRadius: 24, flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <Icon name="bolt" size={26} color={c.gold} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Label>{t("Exercises for you")}</Label>
+            <Strong>{work ? t("Work on: {area}", { area: t(AREA_TEXTS[work.area].title) }) : t("Exercises to get better")}</Strong>
+            <Muted>{work ? t("Based on your last matches") : t("Speed, endurance, sprints and starts")}</Muted>
           </View>
           <Text style={{ fontSize: 22, color: c.green, fontWeight: "800" }}>›</Text>
         </Card>
@@ -233,4 +277,15 @@ function GoalCard({ goal, turn }: { goal: WeeklyGoal; turn: boolean }) {
       {notes.length > 0 && <Muted>{notes.join(" · ")}</Muted>}
     </Card>
   );
+}
+
+/* "Saturday 19 December · 15:00", or "Tomorrow · 15:00". */
+function matchWhen(iso: string) {
+  const at = new Date(iso);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = Math.round((new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime() - today.getTime()) / 86400000);
+  const time = at.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  const day = days === 0 ? t("Today") : days === 1 ? t("Tomorrow") : at.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
+  return `${day} · ${time}`;
 }

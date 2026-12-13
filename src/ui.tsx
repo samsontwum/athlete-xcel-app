@@ -127,16 +127,30 @@ export function Busy({ text }: { text: string }) {
   );
 }
 
-/** A number with a small label, for statistics. */
-export function Stat({ label, value, unit }: { label: string; value: string; unit?: string }) {
+/** A number with a small label, for statistics. With onInfo, tapping it explains the number. */
+export function Stat({ label, value, unit, onInfo }: { label: string; value: string; unit?: string; onInfo?: () => void }) {
   const { c } = useTheme();
-  return (
-    <View style={{ flexBasis: "47%", flexGrow: 1, backgroundColor: c.card, borderRadius: RADIUS, borderWidth: 1, borderColor: c.line, padding: 12 }}>
-      <Text style={{ fontSize: 12, color: c.muted }}>{label}</Text>
+  const body = (
+    <>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <Text style={{ flex: 1, fontSize: 12, color: c.muted }}>{label}</Text>
+        {onInfo && (
+          <View style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 1.2, borderColor: c.muted, alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ fontSize: 10, fontWeight: "900", color: c.muted, lineHeight: 12 }}>i</Text>
+          </View>
+        )}
+      </View>
       <Text style={{ fontSize: 22, fontWeight: "900", color: c.ink }}>
         {value}
         {unit ? <Text style={{ fontSize: 12, fontWeight: "700", color: c.muted }}> {unit}</Text> : null}
       </Text>
-    </View>
+    </>
+  );
+  const box: ViewStyle = { flexBasis: "47%", flexGrow: 1, backgroundColor: c.card, borderRadius: RADIUS, borderWidth: 1, borderColor: c.line, padding: 12 };
+  if (!onInfo) return <View style={box}>{body}</View>;
+  return (
+    <Pressable accessibilityRole="button" accessibilityHint={t("What does this mean?")} onPress={onInfo} style={({ pressed }) => [box, pressed && { opacity: 0.7 }]}>
+      {body}
+    </Pressable>
   );
 }

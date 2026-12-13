@@ -10,7 +10,7 @@ import { t } from "./i18n";
  * menus they open. Same look as the "new style" artboards of the design.
  */
 
-export type IconName = "home" | "stats" | "awards" | "profile" | "vest" | "plus" | "record" | "download" | "map" | "heart" | "gear" | "field" | "power" | "user" | "squad" | "whistle";
+export type IconName = "home" | "stats" | "awards" | "profile" | "vest" | "plus" | "record" | "download" | "map" | "heart" | "gear" | "field" | "power" | "user" | "squad" | "whistle" | "calendar" | "bolt";
 
 export function Icon({ name, size = 22, color, width = 1.8 }: { name: IconName; size?: number; color: string; width?: number }) {
   const p = { fill: "none", stroke: color, strokeWidth: width, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -32,6 +32,8 @@ export function Icon({ name, size = 22, color, width = 1.8 }: { name: IconName; 
       )}
       {name === "vest" && <Path {...p} d="M8 3h2a2 2 0 0 0 4 0h2l3 4-2 3v11H7V10L5 7z" />}
       {name === "plus" && <Path {...p} d="M12 5v14M5 12h14" />}
+      {name === "calendar" && <Path {...p} d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" />}
+      {name === "bolt" && <Path {...p} d="M13 3 5 14h6l-1 7 8-11h-6z" />}
       {name === "squad" && (
         <>
           <Circle {...p} cx={9} cy={8} r={3.5} />

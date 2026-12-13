@@ -13,6 +13,8 @@ import Vest from "./src/screens/Vest";
 import Stats from "./src/screens/Stats";
 import Awards from "./src/screens/Awards";
 import SessionDetail from "./src/screens/SessionDetail";
+import Improve from "./src/screens/Improve";
+import MatchDay from "./src/screens/MatchDay";
 import { loadTeam, type Team } from "./src/team";
 import Profile, { type ProfileStart } from "./src/screens/Profile";
 import { TabBar, TabBarVisibility, type Tab, type TabItem } from "./src/nav";
@@ -73,6 +75,9 @@ function SignedIn({ session }: { session: Session }) {
   const [rowsError, setRowsError] = useState("");
   const [openMine, setOpenMine] = useState(0);
   const [checkIn, setCheckIn] = useState(false);
+  const [improveOpen, setImproveOpen] = useState(false);
+  const [matchDayOpen, setMatchDayOpen] = useState(false);
+  const [dateOfBirth, setDateOfBirth] = useState<string | null>(null);
   const [openSession, setOpenSession] = useState<number | null>(null);
   const [club, setClub] = useState<string | null>(null);
   const [profileStart, setProfileStart] = useState<ProfileStart | null>(null);
@@ -114,11 +119,12 @@ function SignedIn({ session }: { session: Session }) {
     refresh();
     supabase
       .from("profiles")
-      .select("full_name, role")
+      .select("full_name, role, date_of_birth")
       .eq("id", session.user.id)
       .maybeSingle()
       .then(({ data }) => {
         setName((data?.full_name as string | undefined) ?? "");
+        setDateOfBirth((data?.date_of_birth as string | null | undefined) ?? null);
         const nextRole = (data?.role as string | undefined) ?? null;
         setRole(nextRole);
         if (nextRole === "club") loadTeam(session.user.id).then(setTeam).catch(() => setTeam(null));
@@ -140,6 +146,8 @@ function SignedIn({ session }: { session: Session }) {
     setOpenMine(0);
     setOpenSession(null);
     setCheckIn(false);
+    setImproveOpen(false);
+    setMatchDayOpen(false);
     setProfileStart(null);
     setSquadOpen(null);
     setAdding(false);
@@ -181,6 +189,8 @@ function SignedIn({ session }: { session: Session }) {
       // Straight into my vest when it is linked (start, stop and read are there).
       if (myVest) setOpenMine((n) => n + 1);
     } else if (action === "checkin") setCheckIn(true);
+    else if (action === "improve") setImproveOpen(true);
+    else if (action === "matchday") setMatchDayOpen(true);
     else if (action === "awards") goTab("awards");
     else if (action === "passport") Linking.openURL(`${SITE_URL}/player/profile`);
     else if (action === "signout") supabase.auth.signOut();
@@ -194,8 +204,20 @@ function SignedIn({ session }: { session: Session }) {
     <TabBarVisibility.Provider value={setBarHidden}>
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1 }}>
-        {openSession !== null && <SessionDetail id={openSession} userId={session.user.id} onBack={() => setOpenSession(null)} />}
+        {openSession !== null && (
+          <SessionDetail id={openSession} userId={session.user.id} onBack={() => setOpenSession(null)} ownRows={rows} dateOfBirth={dateOfBirth} />
+        )}
         {openSession === null && tab === "home" && checkIn && <CheckIn userId={session.user.id} onBack={() => setCheckIn(false)} />}
+        {openSession === null && tab === "home" && !checkIn && improveOpen && <Improve rows={rows} dateOfBirth={dateOfBirth} onBack={() => setImproveOpen(false)} />}
+        {openSession === null && tab === "home" && !checkIn && !improveOpen && matchDayOpen && (
+          <MatchDay
+            onBack={() => setMatchDayOpen(false)}
+            onVest={() => {
+              setMatchDayOpen(false);
+              onAction("vest");
+            }}
+          />
+        )}
         {openSession === null && tab === "home" && isClub && (
           <TeamHome
             name={name.split(" ")[0]}
@@ -222,7 +244,7 @@ function SignedIn({ session }: { session: Session }) {
             onChanged={refreshClub}
           />
         )}
-        {openSession === null && tab === "home" && !isClub && !checkIn && (
+        {openSession === null && tab === "home" && !isClub && !checkIn && !improveOpen && !matchDayOpen && (
           <Home
             isPlayer={role === "player"}
             name={name.split(" ")[0]}
@@ -230,6 +252,7 @@ function SignedIn({ session }: { session: Session }) {
             club={team?.clubName ?? club}
             myVest={myVest}
             rows={rows}
+            dateOfBirth={dateOfBirth}
             onAction={onAction}
             onOpenSession={setOpenSession}
           />
@@ -247,7 +270,7 @@ function SignedIn({ session }: { session: Session }) {
             onTeam={setTeam}
             teamStart={teamStart}
           />}
-        {openSession === null && tab === "stats" && <Stats rows={rows} error={rowsError} onOpen={setOpenSession} />}
+        {openSession === null && tab === "stats" && <Stats rows={rows} error={rowsError} onOpen={setOpenSession} dateOfBirth={dateOfBirth} />}
         {openSession === null && tab === "awards" && <Awards userId={session.user.id} rows={rows} error={rowsError} isPlayer={role === "player"} />}
         {openSession === null && tab === "profile" && <Profile userId={session.user.id} name={name} email={session.user.email ?? ""} role={role} onName={setName} start={profileStart} />}
       </View>

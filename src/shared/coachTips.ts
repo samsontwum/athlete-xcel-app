@@ -25,9 +25,9 @@ const MIN_SHARE = 0.4;
 /* Below this share of "typical" counts as a gap for physical measures. */
 const GAP = 0.85;
 
-type Typical = { speed: number; distance90: number; hi90: number; sprint90: number; acc90: number };
+export type Typical = { speed: number; distance90: number; hi90: number; sprint90: number; acc90: number };
 
-const TYPICAL: Record<AgeGroup, Typical> = {
+export const TYPICAL: Record<AgeGroup, Typical> = {
   "Under 13": { speed: 21.5, distance90: 8.5, hi90: 1, sprint90: 0.15, acc90: 20 },
   "13-16": { speed: 24, distance90: 8.75, hi90: 1.5, sprint90: 0.3, acc90: 20 },
   "17-21": { speed: 27, distance90: 9, hi90: 2, sprint90: 0.5, acc90: 20 },
