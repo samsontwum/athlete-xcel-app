@@ -79,7 +79,7 @@ export default function Home({
     { icon: "map", label: t("Mark a field"), onPress: () => onAction("field") },
     ...(isPlayer ? [{ icon: "heart" as const, label: t("Today's check-in"), onPress: () => onAction("checkin") }] : []),
     { icon: "calendar", label: t("Match day"), onPress: () => onAction("matchday") },
-    ...(isPlayer ? [{ icon: "bolt" as const, label: t("Get better"), onPress: () => onAction("improve") }] : []),
+    ...(isPlayer ? [{ icon: "bolt" as const, label: t("Extra training"), onPress: () => onAction("improve") }] : []),
   ];
   const account: MenuItem[] = [
     ...(isPlayer ? [{ icon: "user" as const, label: t("My player passport"), onPress: () => onAction("passport") }] : []),
@@ -158,7 +158,7 @@ export default function Home({
           <Icon name="bolt" size={26} color={c.gold} />
           <View style={{ flex: 1, gap: 2 }}>
             <Label>{t("Exercises for you")}</Label>
-            <Strong>{work ? t("Work on: {area}", { area: t(AREA_TEXTS[work.area].title) }) : t("Exercises to get better")}</Strong>
+            <Strong>{work ? t(AREA_TEXTS[work.area].workOn) : t("Exercises to get better")}</Strong>
             <Muted>{work ? t("Based on your last matches") : t("Speed, endurance, sprints and starts")}</Muted>
           </View>
           <Text style={{ fontSize: 22, color: c.green, fontWeight: "800" }}>›</Text>

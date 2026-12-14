@@ -20,16 +20,27 @@ export type Level = 0 | 1 | 2;
 
 export type Exercise = { title: string; how: string; dose: [string, string, string] };
 
-export type AreaText = { title: string; why: string; note: string; exercises: Exercise[] };
+export type AreaText = {
+  title: string;
+  /** Short call to action on the Home card, e.g. "Work on your fitness". */
+  workOn: string;
+  /** The player against his age group, in plain words: {value} and {typical}. */
+  compare: string;
+  why: string;
+  note: string;
+  exercises: Exercise[];
+};
 
 export const AREA_TEXTS: Record<Area, AreaText> = {
   speed: {
-    title: "Top speed",
+    title: "Speed",
+    workOn: "Work on your speed",
+    compare: "Your top speed: {value}. Players your age: about {typical}.",
     why: "Your top speed is the fastest you ran. Speed helps you win the race to the ball.",
     note: "Train speed when you are fresh, right after the warm-up, with full rest between sprints.",
     exercises: [
       {
-        title: "Flying sprints",
+        title: "Sprints with a run-up",
         how: "Jog 15 m to build up, then sprint 20 m as fast as you can. Walk back slowly.",
         dose: ["4 sprints, twice a week", "6 sprints, twice a week", "6 to 8 sprints, twice a week"],
       },
@@ -46,12 +57,14 @@ export const AREA_TEXTS: Record<Area, AreaText> = {
     ],
   },
   endurance: {
-    title: "Match endurance",
+    title: "Fitness",
+    workOn: "Work on your fitness",
+    compare: "You run {value} per match. Players your age run about {typical}.",
     why: "Distance per 90 minutes shows how much you keep moving during a match, in attack and in defence.",
     note: "Build up step by step: add a little each week, never a lot at once.",
     exercises: [
       {
-        title: "4 × 4 minutes",
+        title: "4 times 4 minutes of running",
         how: "Run 4 minutes at a pace where you can only say a few words, then walk or jog 3 minutes. Repeat.",
         dose: ["2 × 3 minutes, once a week", "3 × 4 minutes, once a week", "4 × 4 minutes, once a week"],
       },
@@ -68,12 +81,14 @@ export const AREA_TEXTS: Record<Area, AreaText> = {
     ],
   },
   repeated_sprints: {
-    title: "Repeated sprints",
+    title: "Keep sprinting",
+    workOn: "Work on your sprints",
+    compare: "You sprint {value} per match. Players your age: about {typical}.",
     why: "Metres at sprint speed per 90 minutes show how often you can go full speed, again and again.",
     note: "Stop when your sprints get clearly slower: quality first.",
     exercises: [
       {
-        title: "Repeated 30 m",
+        title: "30 metres there and back",
         how: "Sprint 30 m, rest 25 seconds, sprint back. Rest 3 minutes between sets.",
         dose: ["1 set of 4 sprints", "2 sets of 6 sprints", "2 to 3 sets of 6 sprints"],
       },
@@ -83,14 +98,16 @@ export const AREA_TEXTS: Record<Area, AreaText> = {
         dose: ["4 runs", "6 runs", "8 runs"],
       },
       {
-        title: "Sprint after the switch",
+        title: "Transition",
         how: "In small games at training: when the ball changes team, sprint forward or back for 5 seconds right away.",
         dose: ["Every time the ball changes team", "Every time the ball changes team", "Every time the ball changes team"],
       },
     ],
   },
   acceleration: {
-    title: "Acceleration and stopping",
+    title: "Quick starts and stops",
+    workOn: "Work on quick starts and stops",
+    compare: "You make {value} quick starts per match. Players your age: about {typical}.",
     why: "Accelerations per 90 minutes count how often you speed up hard: to get away, to press or to win a duel.",
     note: "Hard stops are tough on knees and ankles: warm up well and build up slowly.",
     exercises: [

@@ -19,11 +19,11 @@ export function focusValue(focus: Focus) {
     case "speed":
       return `${one(focus.value)} km/h`;
     case "endurance":
-      return t("{value} km per 90 min", { value: one(focus.value) });
+      return `${one(focus.value)} km`;
     case "repeated_sprints":
-      return t("{value} m per 90 min", { value: Math.round(focus.value * 1000) });
+      return `${Math.round(focus.value * 1000)} m`;
     default:
-      return t("{value} per 90 min", { value: Math.round(focus.value) });
+      return String(Math.round(focus.value));
   }
 }
 
@@ -42,12 +42,12 @@ export default function Improve({ rows, dateOfBirth, onBack }: { rows: SessionRo
   return (
     <Page>
       <Back onPress={onBack} />
-      <Title>{t("Get better")}</Title>
+      <Title>{t("Extra training")}</Title>
       <Muted>{t("Exercises you can do on your own or with a friend, matched to your age.")}</Muted>
 
       {focus ? (
         <Card>
-          <Label>{t("Your points to work on")}</Label>
+          <Label>{t("Where you can still grow")}</Label>
           {work.length === 0 ? (
             <Muted>{t("In your recent matches you are at or above what is typical for your age everywhere. Keep it up!")}</Muted>
           ) : (
@@ -55,7 +55,7 @@ export default function Improve({ rows, dateOfBirth, onBack }: { rows: SessionRo
           )}
           {strong.length > 0 && (
             <Text style={{ fontSize: 13, color: c.muted, marginTop: 4 }}>
-              {t("Strong: {areas}", { areas: strong.map((item) => t(AREA_TEXTS[item.area].title)).join(", ") })}
+              {t("You are already strong in: {areas}", { areas: strong.map((item) => t(AREA_TEXTS[item.area].title).toLocaleLowerCase(locale)).join(", ") })}
             </Text>
           )}
           <Muted>{t("From your matches of the last weeks, compared with what is typical for your age group.")}</Muted>
@@ -89,7 +89,7 @@ function FocusRow({ focus }: { focus: Focus }) {
         <View style={{ width: `${share * 100}%`, height: 8, borderRadius: 4, backgroundColor: c.gold }} />
       </View>
       <Text style={{ fontSize: 13, color: c.muted }}>
-        {t("You: {value} · typical for your age: {typical}", { value: focusValue(focus), typical: typicalValue(focus) })}
+        {t(AREA_TEXTS[focus.area].compare, { value: focusValue(focus), typical: typicalValue(focus) })}
       </Text>
     </View>
   );

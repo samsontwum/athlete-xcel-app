@@ -25,7 +25,7 @@ export function ExerciseCard({ exercise, level }: { exercise: Exercise; level: L
         <>
           <Text style={{ fontSize: 14, color: c.ink, lineHeight: 20 }}>{t(exercise.how)}</Text>
           <View style={{ alignSelf: "flex-start", backgroundColor: c.card, borderWidth: 1, borderColor: c.line, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
-            <Text style={{ fontSize: 13, fontWeight: "800", color: c.green }}>{t("For you: {dose}", { dose: t(exercise.dose[level]) })}</Text>
+            <Text style={{ fontSize: 13, fontWeight: "800", color: c.green }}>{t("Do: {dose}", { dose: t(exercise.dose[level]) })}</Text>
           </View>
         </>
       )}
