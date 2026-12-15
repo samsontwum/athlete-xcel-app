@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import { uploadFile } from "../upload";
 import { UploadRing } from "../anim";
 import { MatchQuestions, type MatchAnswers } from "../matchForm";
 import { NO_MATCH_DETAILS } from "../shared/matchDetails";
+import { plannedMatchAnswers } from "../matchDay";
 import { useTheme } from "../theme";
 import { Back, Button, Card, Choice, ErrorText, Label, Muted, Page, Strong, Title } from "../ui";
 import { t } from "../i18n";
@@ -53,6 +54,12 @@ export default function FileUpload({ file, onBack, onUploaded }: { file: Picked;
   const { c } = useTheme();
   const [type, setType] = useState<"match" | "training">("match");
   const [answers, setAnswers] = useState<MatchAnswers>({ opponent: null, details: NO_MATCH_DETAILS });
+  // The match planned on Match day: opponent and home or away are already filled in.
+  useEffect(() => {
+    plannedMatchAnswers().then((planned) => {
+      if (planned) setAnswers((current) => (current.opponent || current.details.venue ? current : planned));
+    });
+  }, []);
   const [state, setState] = useState<"idle" | "busy" | "done">("idle");
   const [error, setError] = useState("");
 

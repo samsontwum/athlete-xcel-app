@@ -1012,6 +1012,9 @@ const NL: Record<string, string> = {
   "You run {value} per match. Players your age run about {typical}.": "Jij loopt {value} per match. Spelers van jouw leeftijd lopen gemiddeld {typical}.",
   "You sprint {value} per match. Players your age: about {typical}.": "Jij sprint {value} per match. Spelers van jouw leeftijd: gemiddeld {typical}.",
   "You make {value} quick starts per match. Players your age: about {typical}.": "Jij maakt {value} snelle starts per match. Spelers van jouw leeftijd: gemiddeld {typical}.",
+  "Match tomorrow against {opponent}": "Morgen match tegen {opponent}",
+  "Soon: match against {opponent}": "Zo meteen: match tegen {opponent}",
+  "Optional. We fill this in for you when you upload the match.": "Niet verplicht. We vullen dit voor je in als je de match uploadt.",
 };
 
 const FR: Record<string, string> = {
@@ -2020,6 +2023,9 @@ const FR: Record<string, string> = {
   "You run {value} per match. Players your age run about {typical}.": "Tu cours {value} par match. Les joueurs de ton âge courent environ {typical}.",
   "You sprint {value} per match. Players your age: about {typical}.": "Tu sprintes {value} par match. Les joueurs de ton âge : environ {typical}.",
   "You make {value} quick starts per match. Players your age: about {typical}.": "Tu fais {value} démarrages rapides par match. Les joueurs de ton âge : environ {typical}.",
+  "Match tomorrow against {opponent}": "Match demain contre {opponent}",
+  "Soon: match against {opponent}": "Bientôt : match contre {opponent}",
+  "Optional. We fill this in for you when you upload the match.": "Facultatif. On le remplit pour toi quand tu envoies le match.",
 };
 
 export const lang: Lang = (() => {

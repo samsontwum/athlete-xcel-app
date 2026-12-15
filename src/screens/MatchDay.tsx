@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useTheme } from "../theme";
 import { Back, Button, Card, Label, Muted, Page, Section, Strong, Title } from "../ui";
-import { clearNextMatch, loadChecked, loadNextMatch, saveChecked, saveNextMatch, type NextMatch } from "../matchDay";
+import { clearNextMatch, loadChecked, loadNextMatch, saveChecked, saveNextMatch, type NextMatch, type Venue } from "../matchDay";
+import { ClubSearch, Pill } from "../matchForm";
+import type { FootballClub } from "../shared/footballClubs";
 import { locale, t } from "../i18n";
 
 /*
@@ -47,6 +49,8 @@ export default function MatchDay({ onBack, onVest }: { onBack: () => void; onVes
   const [day, setDay] = useState(0);
   const [minutes, setMinutes] = useState(15 * 60);
   const [busy, setBusy] = useState(false);
+  const [opponent, setOpponent] = useState<FootballClub | null>(null);
+  const [venue, setVenue] = useState<Venue>(null);
 
   useEffect(() => {
     loadNextMatch().then(setMatch);
@@ -68,16 +72,33 @@ export default function MatchDay({ onBack, onVest }: { onBack: () => void; onVes
     setBusy(true);
     const at = new Date(days[day]);
     at.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
-    const saved = await saveNextMatch(at);
+    const saved = await saveNextMatch(at, opponent, venue);
     setMatch(saved);
     setEditing(false);
     setBusy(false);
+  }
+
+  // Change the saved match: start from what is saved.
+  function edit() {
+    if (match) {
+      const at = new Date(match.at);
+      const start = new Date(at);
+      start.setHours(0, 0, 0, 0);
+      const index = days.findIndex((date) => date.getTime() === start.getTime());
+      setDay(index >= 0 ? index : 0);
+      setMinutes(at.getHours() * 60 + at.getMinutes() - ((at.getHours() * 60 + at.getMinutes()) % 15));
+      setOpponent(match.opponent ?? null);
+      setVenue(match.venue ?? null);
+    }
+    setEditing(true);
   }
 
   async function clear() {
     await clearNextMatch(match);
     setMatch(null);
     setChecked([]);
+    setOpponent(null);
+    setVenue(null);
   }
 
   function toggle(id: string) {
@@ -100,14 +121,22 @@ export default function MatchDay({ onBack, onVest }: { onBack: () => void; onVes
         {match && !editing ? (
           <>
             <Strong>{new Date(match.at).toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" })}</Strong>
-            <Text style={{ fontSize: 15, color: c.ink }}>{new Date(match.at).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}</Text>
+            <Text style={{ fontSize: 15, color: c.ink }}>
+              {[
+                new Date(match.at).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }),
+                match.opponent ? t("against {opponent}", { opponent: match.opponent.name }) : null,
+                match.venue === "home" ? t("At home") : match.venue === "away" ? t("Away") : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
             <Muted>
               {match.reminders
                 ? t("Reminders are on: the evening before, before kick-off and after the match.")
                 : t("Reminders are off: allow notifications for ATHLETE-XCEL in your phone settings.")}
             </Muted>
             <View style={{ flexDirection: "row", gap: 16, marginTop: 4 }}>
-              <Pressable onPress={() => setEditing(true)} hitSlop={8}>
+              <Pressable onPress={edit} hitSlop={8}>
                 <Text style={{ color: c.green, fontWeight: "800" }}>{t("Change")}</Text>
               </Pressable>
               <Pressable onPress={clear} hitSlop={8}>
@@ -142,6 +171,13 @@ export default function MatchDay({ onBack, onVest }: { onBack: () => void; onVes
               <Step label="+" onPress={() => setMinutes((m) => (m + 15) % (24 * 60))} hint={t("15 minutes later")} />
             </View>
             <Muted>{t("Kick-off time")}</Muted>
+            <Label>{t("Opponent")}</Label>
+            <ClubSearch value={opponent} onChange={setOpponent} />
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              <Pill on={venue === "home"} label={t("At home")} onPress={() => setVenue(venue === "home" ? null : "home")} />
+              <Pill on={venue === "away"} label={t("Away")} onPress={() => setVenue(venue === "away" ? null : "away")} />
+            </View>
+            <Muted>{t("Optional. We fill this in for you when you upload the match.")}</Muted>
             <Button label={busy ? t("Saving…") : t("Save and remind me")} onPress={save} disabled={busy} />
             {editing && <Button label={t("Cancel")} onPress={() => setEditing(false)} secondary />}
           </>

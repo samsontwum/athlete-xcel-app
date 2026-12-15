@@ -15,7 +15,7 @@ import { MAX_NOTE, PLAYED_POSITIONS, POSITION_LABELS, type MatchDetails } from "
 
 export type MatchAnswers = { opponent: FootballClub | null; details: MatchDetails };
 
-function Pill({ on, label, onPress, round }: { on: boolean; label: string; onPress: () => void; round?: boolean }) {
+export function Pill({ on, label, onPress, round }: { on: boolean; label: string; onPress: () => void; round?: boolean }) {
   const { c } = useTheme();
   return (
     <Pressable

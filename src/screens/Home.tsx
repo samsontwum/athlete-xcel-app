@@ -141,6 +141,7 @@ export default function Home({
           {next ? (
             <>
               <Strong>{matchWhen(next.at)}</Strong>
+              {next.opponent && <Text style={{ fontSize: 14, color: c.ink }}>{t("against {opponent}", { opponent: next.opponent.name })}</Text>}
               <Muted>{t("Your checklist for the vest")}</Muted>
             </>
           ) : (

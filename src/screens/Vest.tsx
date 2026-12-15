@@ -12,6 +12,7 @@ import { ReadFlow, ScanPulse, UploadRing } from "../anim";
 import FileUpload, { OtherVestCard } from "./FileUpload";
 import { MatchQuestions, type MatchAnswers } from "../matchForm";
 import { NO_MATCH_DETAILS } from "../shared/matchDetails";
+import { plannedMatchAnswers } from "../matchDay";
 import { loadFields, nearestField, type Field } from "../fields";
 import { durationSeconds, loadHidden, saveHidden, sessionKey, SHORT_SECONDS } from "../hiddenSessions";
 import { linkVest, playerOfVest, withLink, type Team } from "../team";
@@ -673,6 +674,12 @@ function Result({
   const [type, setType] = useState<"match" | "training">("match");
   // Optional answers for a match: opponent, result, position, own mark and note.
   const [answers, setAnswers] = useState<MatchAnswers>({ opponent: null, details: NO_MATCH_DETAILS });
+  // The match planned on Match day: opponent and home or away are already filled in.
+  useEffect(() => {
+    plannedMatchAnswers().then((planned) => {
+      if (planned) setAnswers((current) => (current.opponent || current.details.venue ? current : planned));
+    });
+  }, []);
   const [state, setState] = useState<"idle" | "busy" | "done">("idle");
   const [error, setError] = useState("");
   const [fields, setFields] = useState<Field[]>([]);
