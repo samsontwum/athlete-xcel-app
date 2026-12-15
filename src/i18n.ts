@@ -1015,6 +1015,20 @@ const NL: Record<string, string> = {
   "Match tomorrow against {opponent}": "Morgen match tegen {opponent}",
   "Soon: match against {opponent}": "Zo meteen: match tegen {opponent}",
   "Optional. We fill this in for you when you upload the match.": "Niet verplicht. We vullen dit voor je in als je de match uploadt.",
+  "Your club already has 20 fields, or you may not share fields for this club.": "Je club heeft al 20 velden, of je mag geen velden delen voor deze club.",
+  "Could not share the field. Check your internet connection.": "Het veld kon niet gedeeld worden. Controleer je internetverbinding.",
+  "The field is saved on this phone instead.": "Het veld is in de plaats daarvan op deze gsm bewaard.",
+  "Delete this club field?": "Dit clubveld verwijderen?",
+  "{name} disappears for everyone in the squad.": "{name} verdwijnt voor iedereen van de ploeg.",
+  "Could not delete the field. Check your internet connection.": "Het veld kon niet verwijderd worden. Controleer je internetverbinding.",
+  "One moment…": "Even geduld…",
+  "Fields of your club": "Velden van je club",
+  "Shared with your whole squad: every player gets these fields in the app.": "Gedeeld met je hele ploeg: elke speler krijgt deze velden in de app.",
+  "Your trainer shares these fields with the squad.": "Je trainer deelt deze velden met de ploeg.",
+  "No club fields yet.": "Nog geen clubvelden.",
+  "Delete for the squad": "Verwijderen voor de ploeg",
+  "Only on this phone": "Alleen op deze gsm",
+  "Share with the squad": "Delen met de ploeg",
 };
 
 const FR: Record<string, string> = {
@@ -2026,6 +2040,20 @@ const FR: Record<string, string> = {
   "Match tomorrow against {opponent}": "Match demain contre {opponent}",
   "Soon: match against {opponent}": "Bientôt : match contre {opponent}",
   "Optional. We fill this in for you when you upload the match.": "Facultatif. On le remplit pour toi quand tu envoies le match.",
+  "Your club already has 20 fields, or you may not share fields for this club.": "Ton club a déjà 20 terrains, ou tu ne peux pas partager de terrains pour ce club.",
+  "Could not share the field. Check your internet connection.": "Le terrain n'a pas pu être partagé. Vérifie ta connexion internet.",
+  "The field is saved on this phone instead.": "Le terrain est enregistré sur ce téléphone à la place.",
+  "Delete this club field?": "Supprimer ce terrain du club ?",
+  "{name} disappears for everyone in the squad.": "{name} disparaît pour tout le monde dans l'équipe.",
+  "Could not delete the field. Check your internet connection.": "Le terrain n'a pas pu être supprimé. Vérifie ta connexion internet.",
+  "One moment…": "Un instant…",
+  "Fields of your club": "Terrains de ton club",
+  "Shared with your whole squad: every player gets these fields in the app.": "Partagés avec toute ton équipe : chaque joueur reçoit ces terrains dans l'app.",
+  "Your trainer shares these fields with the squad.": "Ton entraîneur partage ces terrains avec l'équipe.",
+  "No club fields yet.": "Pas encore de terrains du club.",
+  "Delete for the squad": "Supprimer pour l'équipe",
+  "Only on this phone": "Seulement sur ce téléphone",
+  "Share with the squad": "Partager avec l'équipe",
 };
 
 export const lang: Lang = (() => {

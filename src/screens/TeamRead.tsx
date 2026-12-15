@@ -10,7 +10,7 @@ import { uploadSession } from "../upload";
 import { ReadFlow, ScanPulse } from "../anim";
 import { MatchQuestions, type MatchAnswers } from "../matchForm";
 import { NO_MATCH_DETAILS } from "../shared/matchDetails";
-import { loadFields, nearestField, type Field } from "../fields";
+import { loadAllFields, nearestField, type Field } from "../fields";
 import { playerOfVest, type Team, type TeamPlayer } from "../team";
 import { useTheme } from "../theme";
 import { Back, Busy, Button, Card, Choice, ErrorText, Label, Muted, Page, Section, Strong, Title } from "../ui";
@@ -95,7 +95,7 @@ export default function TeamRead({ team, onBack, onUploaded }: { team: Team; onB
     stop.current = false;
     setPhase("reading");
     await activateKeepAwakeAsync().catch(() => undefined);
-    const fields: Field[] = await loadFields();
+    const fields: Field[] = await loadAllFields();
     let anyUploaded = false;
     for (let index = 0; index < rows.length; index++) {
       if (stop.current) break;
