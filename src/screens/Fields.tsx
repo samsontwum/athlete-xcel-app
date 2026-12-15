@@ -2,9 +2,26 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import MapView, { Marker, Polygon, type Region } from "react-native-maps";
 import * as Location from "expo-location";
-import { frameOf, loadFields, makeField, saveFields, sizeProblem, LENGTH_RANGE, WIDTH_RANGE, type Corners, type Field, type LatLon } from "../fields";
+import {
+  deleteClubField,
+  frameOf,
+  loadClubFields,
+  loadFields,
+  loadMyClub,
+  makeField,
+  saveFields,
+  shareField,
+  sizeProblem,
+  LENGTH_RANGE,
+  WIDTH_RANGE,
+  type Corners,
+  type Field,
+  type LatLon,
+  type MyClub,
+} from "../fields";
 import { useTheme } from "../theme";
-import { Back, Button, Card, ErrorText, Input, Muted, Page, Strong, Title } from "../ui";
+import { Back, Button, Card, ErrorText, Input, Muted, Page, Section, Strong, Title } from "../ui";
+import { Pill } from "../matchForm";
 import { t } from "../i18n";
 import { searchPlaces, type Place } from "../placeSearch";
 import { loadMyVest } from "../myVest";
@@ -12,23 +29,61 @@ import { VestConnection } from "../vest";
 import { useHideTabBar } from "../nav";
 
 /*
- * My fields: the list, and a new field marked on the satellite map by
- * tapping its four corners in order, then a name. Like "Mark on the map"
- * in the Action Tracer app.
+ * My fields and the fields of my club, and a new field marked on the
+ * satellite map by tapping its four corners in order, then a name. Like
+ * "Mark on the map" in the Action Tracer app. The club's owner and staff
+ * can share a field with the whole squad; my own fields stay on my phone.
  */
 export default function Fields({ onBack, startNew }: { onBack?: () => void; startNew?: boolean }) {
+  const { c } = useTheme();
   const [fields, setFields] = useState<Field[] | null>(null);
+  const [clubFields, setClubFields] = useState<Field[]>([]);
+  const [club, setClub] = useState<MyClub | null>(null);
   const [editing, setEditing] = useState(!!startNew);
+  const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
     loadFields().then(setFields);
+    loadClubFields().then(setClubFields);
+    loadMyClub().then(setClub);
   }, []);
 
-  async function add(field: Field) {
+  const staff = !!club?.staff;
+
+  async function keepOnPhone(field: Field) {
     const next = [...(fields ?? []), field];
     await saveFields(next);
     setFields(next);
+  }
+
+  async function add(field: Field, share: boolean) {
     setEditing(false);
+    if (share && club?.staff) {
+      setBusy(field.id);
+      const saved = await shareField(field, club.clubId);
+      setBusy(null);
+      if (typeof saved !== "string") {
+        setClubFields(await loadClubFields());
+        return;
+      }
+      Alert.alert(t(saved), t("The field is saved on this phone instead."));
+    }
+    await keepOnPhone(field);
+  }
+
+  async function share(field: Field) {
+    if (!club?.staff) return;
+    setBusy(field.id);
+    const saved = await shareField(field, club.clubId);
+    setBusy(null);
+    if (typeof saved === "string") {
+      Alert.alert(t(saved));
+      return;
+    }
+    const next = (fields ?? []).filter((f) => f.id !== field.id);
+    await saveFields(next);
+    setFields(next);
+    setClubFields(await loadClubFields());
   }
 
   function remove(field: Field) {
@@ -46,7 +101,31 @@ export default function Fields({ onBack, startNew }: { onBack?: () => void; star
     ]);
   }
 
-  if (editing) return <MarkField onCancel={() => setEditing(false)} onSave={add} />;
+  function removeClubField(field: Field) {
+    Alert.alert(t("Delete this club field?"), t("{name} disappears for everyone in the squad.", { name: field.name }), [
+      { text: t("Cancel"), style: "cancel" },
+      {
+        text: t("Delete"),
+        style: "destructive",
+        onPress: async () => {
+          setBusy(field.id);
+          const ok = await deleteClubField(field.id);
+          setBusy(null);
+          if (!ok) Alert.alert(t("Could not delete the field. Check your internet connection."));
+          setClubFields(await loadClubFields());
+        },
+      },
+    ]);
+  }
+
+  if (editing) return <MarkField onCancel={() => setEditing(false)} onSave={add} canShare={staff} />;
+
+  const size = (field: Field) => `${Math.round(field.lengthM)} × ${Math.round(field.widthM)} m`;
+  const action = (label: string, onPress: () => void, id: string) => (
+    <Pressable onPress={onPress} disabled={busy === id} hitSlop={6} style={{ paddingTop: 4 }}>
+      <Text style={{ color: c.green, fontWeight: "700", fontSize: 14 }}>{busy === id ? t("One moment…") : label}</Text>
+    </Pressable>
+  );
 
   return (
     <Page>
@@ -54,16 +133,38 @@ export default function Fields({ onBack, startNew }: { onBack?: () => void; star
       {onBack && <Title>{t("My fields")}</Title>}
       <Muted>{t("A field tells the platform where the lines are, so it can draw the heat map and the replay.")}</Muted>
       <Button label={t("New field")} onPress={() => setEditing(true)} />
+
+      {(club || clubFields.length > 0) && (
+        <>
+          <Section>{t("Fields of your club")}</Section>
+          <Muted>
+            {staff
+              ? t("Shared with your whole squad: every player gets these fields in the app.")
+              : t("Your trainer shares these fields with the squad.")}
+          </Muted>
+          {clubFields.length === 0 && <Muted>{t("No club fields yet.")}</Muted>}
+          {clubFields.map((field) => (
+            <Card key={field.id}>
+              <Strong>{field.name}</Strong>
+              <Muted>{size(field)}</Muted>
+              {staff && action(t("Delete for the squad"), () => removeClubField(field), field.id)}
+            </Card>
+          ))}
+          <Section>{t("Only on this phone")}</Section>
+        </>
+      )}
+
       {fields?.length === 0 && <Muted>{t("No fields yet.")}</Muted>}
       {fields?.map((field) => (
         <Card key={field.id}>
           <Strong>{field.name}</Strong>
-          <Muted>
-            {Math.round(field.lengthM)} × {Math.round(field.widthM)} m
-          </Muted>
-          <Pressable onPress={() => remove(field)} style={{ paddingTop: 4 }}>
-            <Muted>{t("Delete")}</Muted>
-          </Pressable>
+          <Muted>{size(field)}</Muted>
+          <View style={{ flexDirection: "row", gap: 18 }}>
+            {staff && action(t("Share with the squad"), () => share(field), field.id)}
+            <Pressable onPress={() => remove(field)} style={{ paddingTop: 4 }}>
+              <Muted>{t("Delete")}</Muted>
+            </Pressable>
+          </View>
         </Card>
       ))}
     </Page>
@@ -81,7 +182,7 @@ type Mode = "map" | "vest";
  * - with the vest: stand on each corner flag; the vest's own GPS is averaged
  *   over a few seconds (like "By device" in the Action Tracer app).
  */
-function MarkField({ onCancel, onSave }: { onCancel: () => void; onSave: (field: Field) => void }) {
+function MarkField({ onCancel, onSave, canShare }: { onCancel: () => void; onSave: (field: Field, share: boolean) => void; canShare: boolean }) {
   const { c } = useTheme();
   useHideTabBar();
   const map = useRef<MapView>(null);
@@ -89,6 +190,8 @@ function MarkField({ onCancel, onSave }: { onCancel: () => void; onSave: (field:
   const [mode, setMode] = useState<Mode>("map");
   const [points, setPoints] = useState<LatLon[]>([]);
   const [name, setName] = useState("");
+  // Trainers share a new field with the squad unless they choose otherwise.
+  const [shareIt, setShareIt] = useState(true);
   const [here, setHere] = useState<LatLon | null>(null);
   const [query, setQuery] = useState("");
   const [places, setPlaces] = useState<Place[] | null>(null);
@@ -336,7 +439,13 @@ function MarkField({ onCancel, onSave }: { onCancel: () => void; onSave: (field:
           {corners && !problem && (
             <>
               <Input placeholder={t("Name of the field, e.g. Main pitch Knesselare")} value={name} onChangeText={setName} maxLength={60} returnKeyType="done" />
-              <Button label={t("Save")} onPress={() => corners && onSave(makeField(name, corners))} disabled={!name.trim()} />
+              {canShare && (
+                <View style={{ flexDirection: "row", gap: 8 }}>
+                  <Pill on={shareIt} label={t("Share with the squad")} onPress={() => setShareIt(true)} />
+                  <Pill on={!shareIt} label={t("Only on this phone")} onPress={() => setShareIt(false)} />
+                </View>
+              )}
+              <Button label={t("Save")} onPress={() => corners && onSave(makeField(name, corners), canShare && shareIt)} disabled={!name.trim()} />
             </>
           )}
         </View>

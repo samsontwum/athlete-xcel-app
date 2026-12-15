@@ -13,7 +13,7 @@ import FileUpload, { OtherVestCard } from "./FileUpload";
 import { MatchQuestions, type MatchAnswers } from "../matchForm";
 import { NO_MATCH_DETAILS } from "../shared/matchDetails";
 import { plannedMatchAnswers } from "../matchDay";
-import { loadFields, nearestField, type Field } from "../fields";
+import { loadAllFields, nearestField, type Field } from "../fields";
 import { durationSeconds, loadHidden, saveHidden, sessionKey, SHORT_SECONDS } from "../hiddenSessions";
 import { linkVest, playerOfVest, withLink, type Team } from "../team";
 import { loadUploaded, markUploaded } from "../uploaded";
@@ -693,7 +693,7 @@ function Result({
     toActionTracerJson(download.file, points, vestName, "ATHLETE-XCEL app", field ? { name: field.name, corners: field.corners } : null);
 
   useEffect(() => {
-    loadFields().then((list) => {
+    loadAllFields().then((list) => {
       setFields(list);
       // The field nearest to where the session was played, if one is saved.
       setFieldId(nearestField(list, points)?.id ?? "");
