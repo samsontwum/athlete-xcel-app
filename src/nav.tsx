@@ -10,7 +10,7 @@ import { t } from "./i18n";
  * menus they open. Same look as the "new style" artboards of the design.
  */
 
-export type IconName = "home" | "stats" | "awards" | "profile" | "vest" | "plus" | "record" | "download" | "map" | "heart" | "gear" | "field" | "power" | "user" | "squad" | "whistle" | "calendar" | "bolt";
+export type IconName = "home" | "stats" | "awards" | "profile" | "vest" | "plus" | "record" | "download" | "map" | "heart" | "gear" | "field" | "power" | "user" | "squad" | "whistle" | "calendar" | "bolt" | "search" | "star" | "pitch" | "radar";
 
 export function Icon({ name, size = 22, color, width = 1.8 }: { name: IconName; size?: number; color: string; width?: number }) {
   const p = { fill: "none", stroke: color, strokeWidth: width, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -33,6 +33,21 @@ export function Icon({ name, size = 22, color, width = 1.8 }: { name: IconName; 
       {name === "vest" && <Path {...p} d="M8 3h2a2 2 0 0 0 4 0h2l3 4-2 3v11H7V10L5 7z" />}
       {name === "plus" && <Path {...p} d="M12 5v14M5 12h14" />}
       {name === "calendar" && <Path {...p} d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5" />}
+      {name === "search" && (
+        <>
+          <Circle {...p} cx={11} cy={11} r={6.5} />
+          <Path {...p} d="M16 16l4.5 4.5" />
+        </>
+      )}
+      {name === "star" && <Path {...p} d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z" />}
+      {name === "pitch" && <Path {...p} d="M5 3h14v18H5zM5 12h14M9 3v3h6V3M9 21v-3h6v3M12 12m-2.2 0a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0-4.4 0" />}
+      {name === "radar" && (
+        <>
+          <Circle {...p} cx={12} cy={12} r={8.5} />
+          <Circle {...p} cx={12} cy={12} r={4.5} />
+          <Path {...p} d="M12 12l6-6" />
+        </>
+      )}
       {name === "bolt" && <Path {...p} d="M13 3 5 14h6l-1 7 8-11h-6z" />}
       {name === "squad" && (
         <>
@@ -82,13 +97,16 @@ export function Icon({ name, size = 22, color, width = 1.8 }: { name: IconName; 
   );
 }
 
-export type Tab = "home" | "vest" | "stats" | "awards" | "profile" | "squad" | "training";
+export type Tab = "home" | "vest" | "stats" | "awards" | "profile" | "squad" | "training" | "search" | "players" | "shadow";
 
 export type TabItem = { id: Tab; icon: IconName; label: string };
 
-export function TabBar({ tab, onTab, items }: { tab: Tab; onTab: (tab: Tab) => void; items: TabItem[] }) {
+/** The round button on the right of the bar: the vest, or for scouts the shadow team. */
+const VEST_ACTION: TabItem = { id: "vest", icon: "vest", label: "Vest: record, read and upload" };
+
+export function TabBar({ tab, onTab, items, action = VEST_ACTION }: { tab: Tab; onTab: (tab: Tab) => void; items: TabItem[]; action?: TabItem }) {
   const { c, dark } = useTheme();
-  const vestOn = tab === "vest";
+  const vestOn = tab === action.id;
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", left: 14, right: 14, bottom: 14, flexDirection: "row", alignItems: "center", gap: 10 }}>
       <View
@@ -130,9 +148,9 @@ export function TabBar({ tab, onTab, items }: { tab: Tab; onTab: (tab: Tab) => v
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t("Vest: record, read and upload")}
+        accessibilityLabel={t(action.label)}
         accessibilityState={{ selected: vestOn }}
-        onPress={() => onTab("vest")}
+        onPress={() => onTab(action.id)}
         style={({ pressed }) => ({
           width: 64,
           height: 64,
@@ -150,7 +168,7 @@ export function TabBar({ tab, onTab, items }: { tab: Tab; onTab: (tab: Tab) => v
           elevation: 8,
         })}
       >
-        <Icon name="vest" size={28} color={c.onGreen} width={2} />
+        <Icon name={action.icon} size={28} color={c.onGreen} width={2} />
       </Pressable>
     </View>
   );

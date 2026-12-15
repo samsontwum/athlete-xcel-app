@@ -87,7 +87,11 @@ export default function Profile({
       <Label>{t("My ATHLETE-XCEL")}</Label>
       <Card style={{ padding: 0, gap: 0 }}>
         {isPlayer && <ListRow first title={t("My player passport")} text={t("How clubs and scouts see you.")} onPress={() => Linking.openURL(`${SITE_URL}/player/profile`)} external />}
-        <ListRow first={!isPlayer} title={t("My fields")} text={t("The pitches you marked, for the heat map and the replay.")} onPress={() => setOpen("fields")} />
+        {role === "scout" ? (
+          <ListRow first title={t("Scout area on the website")} text={t("Full reports, saved searches and the export to Excel.")} onPress={() => Linking.openURL(`${SITE_URL}/scout`)} external />
+        ) : (
+          <ListRow first={!isPlayer} title={t("My fields")} text={t("The pitches you marked, for the heat map and the replay.")} onPress={() => setOpen("fields")} />
+        )}
       </Card>
 
       <Label>{t("Settings")}</Label>

@@ -15,6 +15,7 @@ bewaard. Alleen lezen: de app wist of verandert niets op een vest.
 - **Statistieken**: cijfers per periode, het seizoen (vanaf 1 juli), alle sessies, en per sessie de analyse (heatmap, replay, sprints, intensiteit, snelheidszones, vergelijken, speelrichting). Tik op een cijfer voor uitleg.
 - **Extra training**: oefeningen per thema (snelheid, conditie, blijven sprinten, snel starten en stoppen), met de hoeveelheid per leeftijd. Trainingsideeën, geen medisch advies: een gediplomeerde trainer kijkt de teksten na.
 - **Awards**: reeks, medailles en persoonlijke records.
+- **Scouts**: een eigen app met Radar, Spelers zoeken, Mijn spelers (beslissing en notitie per speler) en de schaduwploeg op de ronde knop. Dezelfde regels als op de website: spelers onder 13 nooit in een rangschikking; het volledige rapport opent op de website. Schaduwploeg wordt later Scout Pro, gratis tijdens de pilot.
 - **Profiel**: paspoort bewerken, mijn velden (satellietkaart), instellingen zoals op de website.
 - Taal volgt de telefoon: NL, FR of EN.
 

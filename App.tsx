@@ -13,6 +13,7 @@ import Vest from "./src/screens/Vest";
 import Stats from "./src/screens/Stats";
 import Awards from "./src/screens/Awards";
 import SessionDetail from "./src/screens/SessionDetail";
+import ScoutApp from "./src/screens/scout/ScoutApp";
 import Improve from "./src/screens/Improve";
 import MatchDay from "./src/screens/MatchDay";
 import { loadTeam, type Team } from "./src/team";
@@ -198,6 +199,11 @@ function SignedIn({ session }: { session: Session }) {
       goTab("profile");
       setProfileStart({ part: action === "field" ? "newField" : action === "fields" ? "fields" : "settings", n: Date.now() });
     }
+  }
+
+  // Scouts get their own app: Radar, Find players, My players and the shadow team.
+  if (role === "scout") {
+    return <ScoutApp userId={session.user.id} name={name} email={session.user.email ?? ""} role={role} onName={setName} />;
   }
 
   return (
