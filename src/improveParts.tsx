@@ -7,7 +7,7 @@ import { AREA_TEXTS, NOT_MEDICAL, WARM_UP, type Area, type Exercise, type Level 
 import { METRICS, type MetricKey } from "./metricInfo";
 
 /* One exercise: tap to see how to do it and how much, for the player's age. */
-export function ExerciseCard({ exercise, level }: { exercise: Exercise; level: Level }) {
+function ExerciseCard({ exercise, level }: { exercise: Exercise; level: Level }) {
   const { c } = useTheme();
   const [open, setOpen] = useState(false);
   return (

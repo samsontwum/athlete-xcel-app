@@ -17,7 +17,6 @@ const NL: Record<string, string> = {
   "Sign out": "Uitloggen",
   "Hello {name}": "Hallo {name}",
   "My vest": "Mijn vest",
-  "No vest linked yet. Search for your vest and choose it.": "Nog geen vest gekoppeld. Zoek je vest en kies het.",
   "e.g. Kobe's vest": "bv. Vest van Kobe",
   Save: "Bewaren",
   "Search for vests": "Zoek vesten",
@@ -58,7 +57,6 @@ const NL: Record<string, string> = {
   "High intensity": "Hoge intensiteit",
   "Home": "Home",
   "Kilometres per month": "Kilometers per maand",
-  "Last session": "Laatste sessie",
   "Light": "Licht",
   "Loading…": "Laden…",
   "Longest distance": "Langste afstand",
@@ -125,8 +123,6 @@ const NL: Record<string, string> = {
   "Refresh": "Vernieuwen",
   "Starting…": "Starten…",
   "Stopping…": "Stoppen…",
-  "Start or stop a recording, or read the sessions.": "Start of stop een opname, of lees je sessies uit.",
-  "Go to my vest": "Naar mijn vest",
   "How do you feel?": "Hoe voel je je?",
   "How did you sleep?": "Hoe heb je geslapen?",
   "How fresh are you?": "Hoe fris ben je?",
@@ -407,8 +403,6 @@ const NL: Record<string, string> = {
   "Run {value} at high intensity in one session": "Loop {value} aan hoge intensiteit in één sessie",
   "Run {value} in one session": "Loop {value} in één sessie",
   "Sprint {value} in one session": "Sprint {value} in één sessie",
-  "read on {date}": "uitgelezen op {date}",
-  "read today at {time}": "vandaag uitgelezen om {time}",
   "A sprint counts from {speed} km/h for at least 1 second.": "Een sprint telt vanaf {speed} km/u gedurende minstens 1 seconde.",
   "Accelerations": "Versnellingen",
   "At the end {percent}% less than at the start.": "Op het einde {percent}% minder dan bij de start.",
@@ -454,7 +448,6 @@ const NL: Record<string, string> = {
   "This session was not found.": "Deze sessie werd niet gevonden.",
   "This session was uploaded before the charts existed. Upload the raw file again to see the heat map and the other charts.": "Deze sessie werd geüpload voor de grafieken bestonden. Upload het ruwe bestand opnieuw om de heatmap en de andere grafieken te zien.",
   "Top sprint": "Topsprint",
-  "View the analysis": "Bekijk de analyse",
   "from {from} km/h": "vanaf {from} km/u",
   "{count} sprints of at least 1 second above {speed} km/h. Fastest: {top} km/h in minute {minute}.": "{count} sprints van minstens 1 seconde boven {speed} km/u. Snelste: {top} km/u in minuut {minute}.",
   "{minutes} minutes": "{minutes} minuten",
@@ -709,7 +702,6 @@ const NL: Record<string, string> = {
   "Possession games on a bigger pitch, so players have to keep moving.": "Balbezitspelen op een groter veld, zodat spelers moeten blijven bewegen.",
   "Practise accelerating and stopping": "Oefen versnellen en stoppen",
   "Profile incomplete": "Profiel onvolledig",
-  "Quick: read vests, add players": "Snel: vesten uitlezen, spelers toevoegen",
   "Races and chase games at the start of training, when legs are fresh.": "Loopwedstrijdjes en tikspelletjes bij het begin van de training, als de benen fris zijn.",
   "Reaction starts from different positions (lying, sitting, backwards).": "Reactiestarts vanuit verschillende posities (liggend, zittend, achterwaarts).",
   "Repeated sprints: 6 × 20–30 m with 20–30 seconds of rest, 2 series.": "Herhaalde sprints: 6 × 20–30 m met 20–30 seconden rust, 2 reeksen.",
@@ -1027,7 +1019,6 @@ const FR: Record<string, string> = {
   "Sign out": "Se déconnecter",
   "Hello {name}": "Salut {name}",
   "My vest": "Mon gilet",
-  "No vest linked yet. Search for your vest and choose it.": "Aucun gilet lié. Cherche ton gilet et choisis-le.",
   "e.g. Kobe's vest": "p. ex. Gilet de Kobe",
   Save: "Enregistrer",
   "Search for vests": "Chercher des gilets",
@@ -1068,7 +1059,6 @@ const FR: Record<string, string> = {
   "High intensity": "Haute intensité",
   "Home": "Accueil",
   "Kilometres per month": "Kilomètres par mois",
-  "Last session": "Dernière séance",
   "Light": "Clair",
   "Loading…": "Chargement…",
   "Longest distance": "Plus longue distance",
@@ -1135,8 +1125,6 @@ const FR: Record<string, string> = {
   "Refresh": "Actualiser",
   "Starting…": "Démarrage…",
   "Stopping…": "Arrêt…",
-  "Start or stop a recording, or read the sessions.": "Démarre ou arrête un enregistrement, ou lis tes séances.",
-  "Go to my vest": "Aller à mon gilet",
   "How do you feel?": "Comment te sens-tu ?",
   "How did you sleep?": "Comment as-tu dormi ?",
   "How fresh are you?": "Es-tu frais ?",
@@ -1417,8 +1405,6 @@ const FR: Record<string, string> = {
   "Run {value} at high intensity in one session": "Cours {value} à haute intensité en une séance",
   "Run {value} in one session": "Cours {value} en une séance",
   "Sprint {value} in one session": "Sprinte {value} en une séance",
-  "read on {date}": "lu le {date}",
-  "read today at {time}": "lu aujourd'hui à {time}",
   "A sprint counts from {speed} km/h for at least 1 second.": "Un sprint compte à partir de {speed} km/h pendant au moins 1 seconde.",
   "Accelerations": "Accélérations",
   "At the end {percent}% less than at the start.": "À la fin, {percent} % de moins qu'au début.",
@@ -1464,7 +1450,6 @@ const FR: Record<string, string> = {
   "This session was not found.": "Cette séance est introuvable.",
   "This session was uploaded before the charts existed. Upload the raw file again to see the heat map and the other charts.": "Cette séance a été importée avant l'existence des graphiques. Importez à nouveau le fichier brut pour voir la carte de chaleur et les autres graphiques.",
   "Top sprint": "Sprint maximal",
-  "View the analysis": "Voir l'analyse",
   "from {from} km/h": "à partir de {from} km/h",
   "{count} sprints of at least 1 second above {speed} km/h. Fastest: {top} km/h in minute {minute}.": "{count} sprints d'au moins 1 seconde au-dessus de {speed} km/h. Le plus rapide : {top} km/h à la minute {minute}.",
   "{minutes} minutes": "{minutes} minutes",
@@ -1719,7 +1704,6 @@ const FR: Record<string, string> = {
   "Possession games on a bigger pitch, so players have to keep moving.": "Jeux de possession sur un terrain plus grand, pour que les joueurs restent en mouvement.",
   "Practise accelerating and stopping": "Travailler l'accélération et l'arrêt",
   "Profile incomplete": "Profil incomplet",
-  "Quick: read vests, add players": "Rapide : lire les gilets, ajouter des joueurs",
   "Races and chase games at the start of training, when legs are fresh.": "Courses et jeux de poursuite en début d'entraînement, quand les jambes sont fraîches.",
   "Reaction starts from different positions (lying, sitting, backwards).": "Départs réactifs depuis différentes positions (couché, assis, dos tourné).",
   "Repeated sprints: 6 × 20–30 m with 20–30 seconds of rest, 2 series.": "Sprints répétés : 6 × 20–30 m avec 20–30 secondes de récupération, 2 séries.",
@@ -2035,6 +2019,9 @@ export const lang: Lang = (() => {
 
 /** For dates and numbers. */
 export const locale = lang === "nl" ? "nl-BE" : lang === "fr" ? "fr-BE" : "en-GB";
+
+/** The locale for dates and numbers (the same name as on the website). */
+export const dateLocale = () => locale;
 
 export function formatDate(iso: string | null, options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" }) {
   if (!iso) return "–";

@@ -12,7 +12,7 @@ import { frameOf, type Corners } from "./pitch";
  * 30 November). The document says MMDD; the demo app was right. If the
  * DDMM reading is not a valid date, the other one is tried.
  */
-export function decodeDate(raw: number, year = new Date().getFullYear()) {
+function decodeDate(raw: number, year = new Date().getFullYear()) {
   const a = Math.floor((raw % 10000) / 100);
   const b = raw % 100;
   const demo = { month: b, day: a };
@@ -42,7 +42,7 @@ export function sessionDateTime(file: VestFile) {
 }
 
 /** The pitch the session was played on, so the platform can draw heat map and replay. */
-export type PitchChoice = { name: string; corners: Corners } | null;
+type PitchChoice = { name: string; corners: Corners } | null;
 
 export function toActionTracerJson(file: VestFile, points: TrackPoint[], vestName: string, owner: string, pitch: PitchChoice = null) {
   const startSecond = file.startMs / 1000;

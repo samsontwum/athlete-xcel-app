@@ -20,7 +20,7 @@ export type Level = 0 | 1 | 2;
 
 export type Exercise = { title: string; how: string; dose: [string, string, string] };
 
-export type AreaText = {
+type AreaText = {
   title: string;
   /** Short call to action on the Home card, e.g. "Work on your fitness". */
   workOn: string;
@@ -135,7 +135,7 @@ export const NOT_MEDICAL = "These are training ideas, not medical advice. Pain? 
 
 const DAY = 24 * 3600 * 1000;
 
-export function ageOf(dateOfBirth: string | null | undefined, now = Date.now()) {
+function ageOf(dateOfBirth: string | null | undefined, now = Date.now()) {
   if (!dateOfBirth) return null;
   const birth = new Date(dateOfBirth).getTime();
   return Number.isNaN(birth) ? null : Math.floor((now - birth) / (365.25 * DAY));

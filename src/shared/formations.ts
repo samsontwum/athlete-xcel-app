@@ -1,3 +1,4 @@
+/* Copied from the website (lib/formations.ts); keep the two the same. */
 /*
  * Systems a player can name as his favourite, with every place in it.
  * Drawn on a pitch from the own goal (bottom, y = 100) to the opponent's

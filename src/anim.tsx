@@ -14,7 +14,7 @@ import { t } from "./i18n";
 const VEST_PATH = "M8 3l4 2 4-2 3.5 4.5-2.5 3V21H7V10.5l-2.5-3z";
 const BLUE = "#2a78d6";
 
-export function useReduceMotion() {
+function useReduceMotion() {
   const [reduce, setReduce] = useState(false);
   useEffect(() => {
     let alive = true;

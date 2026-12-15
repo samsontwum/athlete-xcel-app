@@ -22,7 +22,7 @@ type Picked = { uri: string; name: string; size: number | null };
 const ACCEPTED = /\.(gpx|tcx)$/i;
 
 /** Opens the phone's file picker; null when the player cancels. */
-export async function pickGpsFile(): Promise<Picked | { error: string } | null> {
+async function pickGpsFile(): Promise<Picked | { error: string } | null> {
   const result = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: false, type: "*/*" });
   if (result.canceled || !result.assets?.length) return null;
   const asset = result.assets[0];

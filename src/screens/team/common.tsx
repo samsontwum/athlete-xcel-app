@@ -71,7 +71,7 @@ export function Heading({ children, right }: { children: string; right?: ReactNo
 }
 
 /* The load statuses of lib/training, as small coloured labels. */
-export const LOAD_COLORS: Record<LoadStatus, { bg: string; fg: string }> = {
+const LOAD_COLORS: Record<LoadStatus, { bg: string; fg: string }> = {
   risk: { bg: "#fde4df", fg: "#a32a14" },
   watch: { bg: "#fdf0cc", fg: "#7a5900" },
   good: { bg: "#dcf2e4", fg: "#0a6b3c" },

@@ -14,7 +14,7 @@ import { locale, t } from "../i18n";
 
 const one = (value: number, digits = 1) => value.toFixed(digits).replace(".", locale === "en-GB" ? "." : ",");
 
-export function focusValue(focus: Focus) {
+function focusValue(focus: Focus) {
   switch (focus.area) {
     case "speed":
       return `${one(focus.value)} km/h`;
@@ -27,7 +27,7 @@ export function focusValue(focus: Focus) {
   }
 }
 
-export function typicalValue(focus: Focus) {
+function typicalValue(focus: Focus) {
   return focusValue({ ...focus, value: focus.typical });
 }
 

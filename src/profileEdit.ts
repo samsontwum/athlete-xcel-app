@@ -1,13 +1,13 @@
 import { File } from "expo-file-system";
 import { supabase } from "./supabase";
-import { parseCareer, type CareerRow, type Strength } from "./shared/playerBio";
+import { type CareerRow, type Strength } from "./shared/playerBio";
 
 /*
  * The player passport, read and saved exactly as the website does
  * (app/player/profile/edit): the same columns, the same photo bucket.
  */
-export const PHOTO_BUCKET = "athlete-xcel-uploads";
-export const PROFILE_FIELDS =
+const PHOTO_BUCKET = "athlete-xcel-uploads";
+const PROFILE_FIELDS =
   "id, full_name, nationality, date_of_birth, place_of_birth, languages, position, secondary_position, preferred_foot, height_cm, weight_kg, current_club, profile_photo_url, bio, strengths, ambition, career, preferred_system, preferred_spot";
 
 export type PlayerProfile = {
@@ -32,7 +32,7 @@ export type PlayerProfile = {
   preferred_spot: string | null;
 };
 
-export type ProfileUpdate = {
+type ProfileUpdate = {
   full_name: string | null;
   date_of_birth: string | null;
   nationality: string | null;
@@ -102,4 +102,3 @@ export function parseBirthDate(text: string): string | null | "invalid" {
 
 export const showBirthDate = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "");
 
-export { parseCareer };

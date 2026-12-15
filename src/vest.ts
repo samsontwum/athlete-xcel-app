@@ -28,7 +28,7 @@ export type FoundVest = { id: string; name: string; rssi: number };
 
 let started = false;
 
-export async function startBluetooth() {
+async function startBluetooth() {
   if (Platform.OS === "android") {
     await PermissionsAndroid.requestMultiple([
       PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN,

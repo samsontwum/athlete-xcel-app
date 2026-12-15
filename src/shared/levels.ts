@@ -1,3 +1,4 @@
+/* Copied from the website (lib/levels.ts); keep the two the same. */
 /*
  * The level a team plays at, from the Pro League down to 4th provincial,
  * and the youth levels. The same codes live in the database

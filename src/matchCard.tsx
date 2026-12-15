@@ -17,7 +17,7 @@ import type { AnalysisRow } from "./sessionAnalysis";
 
 type Reflection = { rating: number | null; note: string | null };
 
-export async function loadReflection(sessionId: number): Promise<Reflection | null> {
+async function loadReflection(sessionId: number): Promise<Reflection | null> {
   // Only the player himself can read it (the database returns nothing to anyone else).
   const { data } = await supabase.from("match_reflections").select("rating, note").eq("session_id", sessionId).maybeSingle();
   return (data as Reflection | null) ?? null;

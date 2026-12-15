@@ -112,7 +112,7 @@ export async function attentionList(context: ClubContext, feel: SquadFeel[]): Pr
 
 /* ---------- Adding players: call-ups by email, sent by the website (/api/club-invitations) ---------- */
 
-export type CallUp = { name: string; email: string };
+type CallUp = { name: string; email: string };
 
 export async function sendCallUps(clubId: string, invitees: CallUp[], options: { youth: boolean; squad: string; note: string }) {
   const {

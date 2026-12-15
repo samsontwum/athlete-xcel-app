@@ -8,7 +8,7 @@ import type { FootballClub } from "./shared/footballClubs";
  * Sends one session to the platform, exactly like a raw file uploaded on
  * the website: the server reads the positions and calculates everything.
  */
-export type UploadResult = { ok: true; date: string | null; id: number | null } | { ok: false; error: string };
+type UploadResult = { ok: true; date: string | null; id: number | null } | { ok: false; error: string };
 
 /**
  * playerId: whose session it is; a trainer uploads for a player of his club (the server checks it).

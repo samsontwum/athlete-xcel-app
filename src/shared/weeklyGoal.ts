@@ -1,8 +1,7 @@
-import { addWeeks, periodStart, weekStart } from "./awards";
-import { t } from "../i18n";
-
 /* Copied from the website (lib/weeklyGoal.ts); keep the two the same. */
-type TrustFields = { source?: string | null; origin?: string | null; review_status?: string | null; session_type?: string | null };
+import { addWeeks, periodStart, weekStart } from "./awards";
+import type { TrustFields } from "./dataTrust";
+import { t } from "../i18n";
 
 /*
  * Goal of the week: one GPS number to beat this week (or this turn, when a

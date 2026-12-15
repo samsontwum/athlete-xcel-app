@@ -84,9 +84,6 @@ export function Icon({ name, size = 22, color, width = 1.8 }: { name: IconName; 
 
 export type Tab = "home" | "vest" | "stats" | "awards" | "profile" | "squad" | "training";
 
-/** Height the floating bar takes at the bottom; pages leave this much room. */
-export const TAB_BAR_SPACE = 112;
-
 export type TabItem = { id: Tab; icon: IconName; label: string };
 
 export function TabBar({ tab, onTab, items }: { tab: Tab; onTab: (tab: Tab) => void; items: TabItem[] }) {

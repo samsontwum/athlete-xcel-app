@@ -17,7 +17,7 @@ export type MetricKey =
   | "minutes"
   | "metres_per_minute";
 
-export type MetricText = { title: string; what: string; how: string; why: string; area: Area | null };
+type MetricText = { title: string; what: string; how: string; why: string; area: Area | null };
 
 export const METRICS: Record<MetricKey, MetricText> = {
   distance: {

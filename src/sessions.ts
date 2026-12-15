@@ -50,7 +50,7 @@ export function inPeriod(row: SessionRow, period: Period, today = new Date()) {
   return period === "year" || month === today.getMonth() + 1;
 }
 
-export type Best = { value: number; date: string | null } | null;
+type Best = { value: number; date: string | null } | null;
 
 function best(rows: SessionRow[], key: keyof SessionRow): Best {
   let found: Best = null;

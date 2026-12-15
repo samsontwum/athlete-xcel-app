@@ -1,8 +1,6 @@
 /* Copied from the website (lib/clubData.ts); keep the two the same. */
 import { supabase } from "../supabase";
-import { locale } from "../i18n";
-
-const dateLocale = () => locale;
+import { dateLocale } from "../i18n";
 import {
   calculatePerformanceScore,
   getAgeGroup,

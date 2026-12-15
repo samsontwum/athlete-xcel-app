@@ -7,7 +7,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
  * (or following the phone). When the branding changes, only the colours
  * here and the icons in assets/ change.
  */
-export type Palette = {
+type Palette = {
   green: string;
   gold: string;
   ink: string;

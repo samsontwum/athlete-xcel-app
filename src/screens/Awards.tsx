@@ -7,7 +7,8 @@ import { supabase, SITE_URL } from "../supabase";
 import { summary, type SessionRow } from "../sessions";
 import { sessionCounts } from "../shared/dataTrust";
 import { vestRhythm, WEEKLY, type Rhythm } from "../shared/vestRhythm";
-import { ageGroupOf, calculateAwards, calculateStreak, isNewMedal, medalCount, MEDAL_NAMES, MEDALS, type Award, type Medal } from "../shared/awards";
+import { ageGroupOf } from "../improve";
+import { calculateAwards, calculateStreak, isNewMedal, medalCount, MEDAL_NAMES, MEDALS, type Award, type Medal } from "../shared/awards";
 import { formatDate, locale, t } from "../i18n";
 
 /*
@@ -15,7 +16,7 @@ import { formatDate, locale, t } from "../i18n";
  * records. Worked out like the website (lib/awards.ts): only sessions
  * that count earn medals; nothing is stored.
  */
-export const MEDAL_COLORS: Record<Medal, { face: string; rim: string }> = {
+const MEDAL_COLORS: Record<Medal, { face: string; rim: string }> = {
   bronze: { face: "#d08b4f", rim: "#8a4f22" },
   silver: { face: "#cfd5dc", rim: "#6f7b87" },
   gold: { face: "#f4c63d", rim: "#9a7200" },

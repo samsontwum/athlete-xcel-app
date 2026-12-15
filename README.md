@@ -10,9 +10,10 @@ platform en de upload van de website (`/api/gps-session`): niets wordt dubbel
 bewaard. Alleen lezen: de app wist of verandert niets op een vest.
 
 ## Wat de app kan
-- **Home**: mijn vest en batterij, doel van de week, dagelijkse check-in, laatste sessie.
-- **Vest**: zoeken en koppelen, opname starten en stoppen, uitlezen, opladen als match of training, uitleg en lampjes. Trainers: vesten aan spelers koppelen en alle vesten na elkaar uitlezen.
-- **Statistieken**: cijfers per periode, alle sessies, en per sessie de analyse (heatmap, replay, sprints, intensiteit, snelheidszones, vergelijken, speelrichting).
+- **Home**: mijn vest en batterij, doel van de week, dagelijkse check-in, Matchdag (volgende match, checklist en herinneringen), Extra training en de laatste sessies.
+- **Vest**: zoeken en koppelen, opname starten en stoppen, uitlezen, opladen als match (met de matchvragen) of training, uitleg en lampjes. Ook een GPS-bestand van een ander vest opladen (raw, TCX of GPX). Trainers: vesten aan spelers koppelen en alle vesten na elkaar uitlezen.
+- **Statistieken**: cijfers per periode, het seizoen (vanaf 1 juli), alle sessies, en per sessie de analyse (heatmap, replay, sprints, intensiteit, snelheidszones, vergelijken, speelrichting). Tik op een cijfer voor uitleg.
+- **Extra training**: oefeningen per thema (snelheid, conditie, blijven sprinten, snel starten en stoppen), met de hoeveelheid per leeftijd. Trainingsideeën, geen medisch advies: een gediplomeerde trainer kijkt de teksten na.
 - **Awards**: reeks, medailles en persoonlijke records.
 - **Profiel**: paspoort bewerken, mijn velden (satellietkaart), instellingen zoals op de website.
 - Taal volgt de telefoon: NL, FR of EN.
@@ -67,4 +68,4 @@ npm run test:protocol
 ## Afspraken
 - Alleen data van het GPS-vest telt.
 - GPS-posities verlaten de telefoon alleen in een upload; de server bewaart de cijfers en grafieken, nooit de posities.
-- Velden, het gekoppelde vest, verborgen en opgeladen opnames blijven op de telefoon.
+- Velden, het gekoppelde vest, verborgen en opgeladen opnames en de volgende match blijven op de telefoon. Herinneringen zijn meldingen op de telefoon zelf.

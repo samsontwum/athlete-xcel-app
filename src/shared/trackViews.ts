@@ -1,3 +1,4 @@
+/* Copied from the website (lib/trackViews.ts); keep the two the same. */
 /*
  * Reading the heat map and intensity rows (session_track_views) that the
  * upload server saves for raw Action Tracer files. See lib/actionTracer.ts

@@ -17,7 +17,7 @@ export type Team = {
 };
 
 /** The key a vest is remembered by, as on the website (lib/vestAssignments): lower case, single spaces. */
-export function vestLabel(name: string) {
+function vestLabel(name: string) {
   return name.trim().toLowerCase().replace(/\s+/g, " ").slice(0, 120);
 }
 

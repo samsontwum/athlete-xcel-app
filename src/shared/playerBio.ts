@@ -1,3 +1,4 @@
+/* Copied from the website (lib/playerBio.ts); keep the two the same. */
 import { isTeamLevel, type TeamLevel } from "./levels";
 /*
  * The player's biography: who he is next to the numbers. Strengths are

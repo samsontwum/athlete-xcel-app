@@ -15,7 +15,7 @@ const num = (value: unknown) => (value === null || value === undefined || value 
 const one = (value: number) => value.toFixed(1).replace(".", locale === "en-GB" ? "." : ",");
 
 /** The season a date belongs to, named by its first year: 2026 = 2026–27. */
-export function seasonOf(date: string) {
+function seasonOf(date: string) {
   const [year, month] = date.split("-").map(Number);
   return month >= 7 ? year : year - 1;
 }

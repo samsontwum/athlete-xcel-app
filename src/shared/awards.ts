@@ -1,31 +1,7 @@
+/* Copied from the website (lib/awards.ts); keep the two the same. */
+import type { AgeGroup, PerformanceRecord } from "./performanceScore";
 import { WEEKLY, type Rhythm } from "./vestRhythm";
 import { t } from "../i18n";
-
-/* Copied from the website (lib/awards.ts); keep the two the same. */
-
-/* Age groups and the age rule from lib/performanceScore.ts. */
-export type AgeGroup = "Under 13" | "13-16" | "17-21" | "22+" | "Unknown";
-
-export function ageGroupOf(dateOfBirth: string | null | undefined): AgeGroup {
-  if (!dateOfBirth) return "Unknown";
-  const birth = new Date(dateOfBirth);
-  if (Number.isNaN(birth.getTime())) return "Unknown";
-  const now = new Date();
-  let age = now.getFullYear() - birth.getFullYear();
-  if (now.getMonth() < birth.getMonth() || (now.getMonth() === birth.getMonth() && now.getDate() < birth.getDate())) age -= 1;
-  if (age >= 5 && age < 13) return "Under 13";
-  if (age >= 13 && age <= 16) return "13-16";
-  if (age >= 17 && age <= 21) return "17-21";
-  if (age >= 22) return "22+";
-  return "Unknown";
-}
-
-type PerformanceRecord = {
-  match_date?: string | null;
-  top_speed_kmh?: number | null;
-  distance_km?: number | null;
-  sprint_distance_km?: number | null;
-};
 
 /*
  * Awards a player works towards, with limits that fit their age group,
