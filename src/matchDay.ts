@@ -87,7 +87,7 @@ export async function saveNextMatch(at: Date, opponent: FootballClub | null = nu
           against ? t("Soon: match against {opponent}", { opponent: against }) : t("Match soon"),
           t("Turn your vest on outside and wait for the blue light before you start the recording."),
         ],
-        [new Date(at.getTime() + 2 * HOUR), t("Read your vest"), t("Stop the recording with a short press, then read your vest in the app and upload your match.")],
+        [new Date(at.getTime() + 2 * HOUR), t("Read your vest"), t("Stop the recording with a short press, read your vest in the app, upload your match and fill in the result.")],
       ];
       for (const [when, title, body] of plans) {
         const id = await schedule(when, title, body);
