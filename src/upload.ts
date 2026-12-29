@@ -78,7 +78,8 @@ async function send(
       body: form,
     });
     const body = (await response.json().catch(() => null)) as { error?: string; session?: { id?: number; match_date?: string } } | null;
-    if (!response.ok) return { ok: false, error: body?.error ?? `HTTP ${response.status}` };
+    // The website still sends the old words of one error, for app versions that only translate those.
+    if (!response.ok) return { ok: false, error: body?.error?.replace("a raw Action Tracer file", "a raw session file") ?? `HTTP ${response.status}` };
     return { ok: true, date: body?.session?.match_date ?? null, id: body?.session?.id ?? null };
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) };
