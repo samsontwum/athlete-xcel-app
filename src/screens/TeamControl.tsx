@@ -139,7 +139,7 @@ export default function TeamControl({ team, mode, onBack }: { team: Team; mode: 
         <>
           {rows.length === 0 ? (
             <Card style={{ borderRadius: 24 }}>
-              <Muted>{t("No vests nearby. Switch them on, close the Action Tracer app and search again.")}</Muted>
+              <Muted>{t("No vests nearby. Switch them on, close other apps that use them and search again.")}</Muted>
             </Card>
           ) : (
             <View style={{ backgroundColor: c.card, borderRadius: 24, overflow: "hidden", borderWidth: 1, borderColor: c.line }}>

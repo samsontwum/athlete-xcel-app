@@ -199,7 +199,7 @@ export default function TeamRead({ team, onBack, onUploaded }: { team: Team; onB
         <>
           <Section>{t("{count} vests found", { count: rows.length })}</Section>
           {unlinked > 0 && <Muted>{t("{count} vests are not linked to a player and are left out. Link them first: tap them in the Vest tab.", { count: unlinked })}</Muted>}
-          {rows.length === 0 && <Muted>{t("No linked vests nearby. Turn them on and close the Action Tracer app.")}</Muted>}
+          {rows.length === 0 && <Muted>{t("No linked vests nearby. Turn them on and close other apps that use them.")}</Muted>}
           {rows.length > 0 && (
             <Card style={{ padding: 0, gap: 0 }}>
               {rows.map((row, index) => (

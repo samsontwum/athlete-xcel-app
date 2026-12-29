@@ -291,7 +291,7 @@ function MarkField({ onCancel, onSave, canShare }: { onCancel: () => void; onSav
     measuring: t("Measuring… stand still for a few seconds."),
     nofix: t("The vest has no GPS yet. Wait until the light is blue and try again."),
     novest: t("Link your vest first (Vest tab), then come back."),
-    error: t("The vest could not be reached. Turn it on and close the Action Tracer app."),
+    error: t("The vest could not be reached. Turn it on and close other apps that use it."),
   };
 
   const panel = { backgroundColor: c.card, borderColor: c.line, borderWidth: 1, shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } } as const;
