@@ -3,7 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { scanVests, VestConnection, type FoundVest } from "../vest";
 import type { VestFile } from "../protocol";
-import { sessionStart, toActionTracerJson } from "../exportSession";
+import { sessionStart, toVestSessionJson } from "../exportSession";
 import { durationSeconds, sessionKey, SHORT_SECONDS } from "../hiddenSessions";
 import { loadUploaded, markUploaded } from "../uploaded";
 import { uploadSession } from "../upload";
@@ -121,7 +121,7 @@ export default function TeamRead({ team, onBack, onUploaded }: { team: Team; onB
           update(index, { state: "uploading" });
           const field = nearestField(fields, points);
           // Same file content as when the player uploads it himself, so the platform can spot a recording uploaded twice.
-          const json = toActionTracerJson(file, points, vest.name, "ATHLETE-XCEL app", field ? { name: field.name, corners: field.corners } : null);
+          const json = toVestSessionJson(file, points, vest.name, "ATHLETE-XCEL app", field ? { name: field.name, corners: field.corners } : null);
           const result = await uploadSession(json, type, player.id, type === "match" ? answers : undefined);
           if (!result.ok) throw new Error(result.error === "signin" ? t("Please sign in again.") : result.error);
           await markUploaded(sessionKey(vest.id, file));

@@ -589,7 +589,7 @@ function calculateCategoryScores(
     );
   };
 
-  /* ------------------------- GPS (Action Tracer) ------------------------- */
+  /* ------------------------- GPS (vest) ------------------------- */
 
   const standard = PHYSICAL_STANDARDS[ageGroup];
 

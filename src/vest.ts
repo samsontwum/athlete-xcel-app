@@ -19,7 +19,7 @@ import {
 } from "./protocol";
 
 /*
- * Talking to one Action Tracer vest over Bluetooth: scan, connect, ask
+ * Talking to one vest over Bluetooth: scan, connect, ask
  * for the status and the list of sessions, and download one session.
  * Only reads: nothing on the vest is changed or deleted.
  */

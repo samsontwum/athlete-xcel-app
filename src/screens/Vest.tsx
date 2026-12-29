@@ -5,7 +5,7 @@ import { File, Paths } from "expo-file-system";
 import { shareAsync } from "expo-sharing";
 import { scanVests, VestConnection, type FoundVest } from "../vest";
 import { metresBetween, type TrackPoint, type VestFile, type VestStatus } from "../protocol";
-import { sessionDateTime, toActionTracerJson } from "../exportSession";
+import { sessionDateTime, toVestSessionJson } from "../exportSession";
 import { loadBattery, saveBattery, saveMyVest, type BatteryReading, type MyVest } from "../myVest";
 import { uploadSession } from "../upload";
 import { ReadFlow, ScanPulse, UploadRing } from "../anim";
@@ -690,7 +690,7 @@ function Result({
   const field = fields.find((f) => f.id === fieldId) ?? null;
   const json = () =>
     // Same file content for the player and the trainer, so the platform can spot the same recording twice.
-    toActionTracerJson(download.file, points, vestName, "ATHLETE-XCEL app", field ? { name: field.name, corners: field.corners } : null);
+    toVestSessionJson(download.file, points, vestName, "ATHLETE-XCEL app", field ? { name: field.name, corners: field.corners } : null);
 
   useEffect(() => {
     loadAllFields().then((list) => {

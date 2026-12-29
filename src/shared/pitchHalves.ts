@@ -4,7 +4,7 @@ import { positionGroup } from "./positions";
 
 /*
  * The heat map of each half of a match (session_track_views.halves, see
- * lib/actionTracer.ts) and the direction of play.
+ * lib/vestSession.ts) and the direction of play.
  *
  * `direction` is the way the team attacked in the FIRST half on the pitch
  * as drawn for the session: "right" = towards the right end. After the

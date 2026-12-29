@@ -31,7 +31,7 @@ import { useHideTabBar } from "../nav";
 /*
  * My fields and the fields of my club, and a new field marked on the
  * satellite map by tapping its four corners in order, then a name. Like
- * "Mark on the map" in the Action Tracer app. The club's owner and staff
+ * "Mark on the map" in the vest maker's app. The club's owner and staff
  * can share a field with the whole squad; my own fields stay on my phone.
  */
 export default function Fields({ onBack, startNew }: { onBack?: () => void; startNew?: boolean }) {
@@ -180,7 +180,7 @@ type Mode = "map" | "vest";
  * - on the map: move the map until the cross is on the corner, then "Set corner
  *   here" (more precise than tapping with a finger), or tap the map;
  * - with the vest: stand on each corner flag; the vest's own GPS is averaged
- *   over a few seconds (like "By device" in the Action Tracer app).
+ *   over a few seconds (like "By device" in the vest maker's app).
  */
 function MarkField({ onCancel, onSave, canShare }: { onCancel: () => void; onSave: (field: Field, share: boolean) => void; canShare: boolean }) {
   const { c } = useTheme();

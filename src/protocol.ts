@@ -1,5 +1,5 @@
 /*
- * Action Tracer Bluetooth protocol (from the manufacturer's Developer
+ * Bluetooth protocol of the vest (from the manufacturer's Developer
  * Edition: BLE_Protocol.docx and their demo app "actionmark").
  *
  * The vest speaks the Nordic UART service: we write one command byte

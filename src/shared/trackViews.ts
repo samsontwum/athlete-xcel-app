@@ -1,7 +1,7 @@
 /* Copied from the website (lib/trackViews.ts); keep the two the same. */
 /*
  * Reading the heat map and intensity rows (session_track_views) that the
- * upload server saves for raw Action Tracer files. See lib/actionTracer.ts
+ * upload server saves for raw vest files. See lib/vestSession.ts
  * for how they are made.
  */
 
@@ -103,7 +103,7 @@ export const ZONE_COLORS = ["#86b6ef", "#5598e7", "#2a78d6", "#1c5cab", "#104281
 
 /*
  * Replay: the route on the pitch drawing, one point every few seconds
- * (session_track_views.track, see trackFrom in lib/actionTracer.ts).
+ * (session_track_views.track, see trackFrom in lib/vestSession.ts).
  * Positions in metres on the drawing; NaN where there is no position.
  */
 export type TrackView = {
