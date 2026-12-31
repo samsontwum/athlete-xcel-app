@@ -15,7 +15,7 @@ import { NO_MATCH_DETAILS } from "../shared/matchDetails";
 import { plannedMatchAnswers } from "../matchDay";
 import { loadAllFields, fieldOf, type Field } from "../fields";
 import { durationSeconds, loadHidden, saveHidden, sessionKey, SHORT_SECONDS } from "../hiddenSessions";
-import { linkVest, playerOfVest, withLink, type Team } from "../team";
+import { isOtherTeamsVest, linkVest, playerOfVest, withLink, type Team } from "../team";
 import { loadUploaded, markUploaded } from "../uploaded";
 import TeamRead from "./TeamRead";
 import TeamControl, { type ControlMode } from "./TeamControl";
@@ -171,7 +171,7 @@ function Search({
         .map((found) => (
           <Card key={found.id} onPress={() => onPick(found)}>
             <Strong>
-              {team ? (playerOfVest(team, found.name)?.name ?? t("Not linked yet")) : myVest?.id === found.id && myVest.nickname ? myVest.nickname : found.name}
+              {team ? (playerOfVest(team, found.name)?.name ?? (isOtherTeamsVest(team, found.name) ? t("Another team") : t("Not linked yet"))) : myVest?.id === found.id && myVest.nickname ? myVest.nickname : found.name}
             </Strong>
             <Muted>
               {found.name} · {t("Signal {rssi} dBm", { rssi: found.rssi })}
@@ -310,6 +310,14 @@ function PlayerCard({ team, vestName, onTeam }: { team: Team; vestName: string; 
       setBusy(false);
     }
   }
+
+  if (isOtherTeamsVest(team, vestName))
+    return (
+      <Card>
+        <Label>{t("Player")}</Label>
+        <Muted>{t("This vest belongs to another team of your club. Ask the club to free it first.")}</Muted>
+      </Card>
+    );
 
   return (
     <Card>

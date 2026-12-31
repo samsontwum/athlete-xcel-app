@@ -51,6 +51,11 @@ export type ClubMatch = PerformanceRecord & {
   source: string | null;
   match_date: string | null;
   opponent?: string | null;
+  opponent_club_id?: string | null;
+  team_score?: number | null;
+  opponent_score?: number | null;
+  venue?: string | null;
+  played_position?: string | null;
   /** Level of the player's team on the day (lib/levels). */
   team_level?: string | null;
   /** "match" or "training"; empty for older rows (counted as match). */
@@ -63,16 +68,68 @@ export type ClubMatch = PerformanceRecord & {
   attack_direction?: string | null;
 };
 
+export type ClubRole = "owner" | "trainer" | "staff";
+
+/** The role behind a club_members row that is not a player. */
+export function clubRoleOf(row: { role: string; is_trainer?: boolean | null }): ClubRole {
+  if (row.role !== "staff") return "owner";
+  return row.is_trainer ? "trainer" : "staff";
+}
+
+/** The teams a trainer or staff member works with; empty means the whole club. */
+function teamIdsOf(row: { role: string; team_ids?: string[] | null }): string[] {
+  return row.role === "staff" ? (row.team_ids ?? []) : [];
+}
+
+/** The club itself, or a trainer with his own team. */
+export function managesPlayers(row: { role: string; is_trainer?: boolean | null; team_ids?: string[] | null }) {
+  const role = clubRoleOf(row);
+  return role === "owner" || (role === "trainer" && teamIdsOf(row).length > 0);
+}
+
+export type ClubAccess = {
+  role: ClubRole;
+  /** The club itself, or a trainer with his own team: edits profiles and calls up players. */
+  manages: boolean;
+};
+
+/** What the signed-in user is in the club, or null without a club. */
+export async function loadClubAccess(): Promise<ClubAccess | null> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data } = await supabase
+    .from("club_members")
+    .select("*")
+    .eq("user_id", user.id)
+    .neq("role", "player")
+    .limit(1)
+    .maybeSingle();
+  if (!data) return null;
+  return { role: clubRoleOf(data), manages: managesPlayers(data) };
+}
+
+export type TeamVests = { vest_count: number | null; trainings_per_week: number | null };
+
 export type ClubContext = {
   club: ClubInfo;
   players: ClubPlayer[];
   matches: ClubMatch[];
   /** Places left (players and open call-ups count), or null without a limit. */
   freePlaces: number | null;
-  /** "owner" runs the club; "staff" can see and upload but not manage. */
-  memberRole: "owner" | "staff";
-  /** The club's listed teams, youngest first; empty when the club has none linked. */
+  /** "owner" is the club itself; a "trainer" can invite staff; "staff" can see and upload but not manage. */
+  memberRole: ClubRole;
+  /** The club's listed teams, youngest first; empty when the club has none linked. Only their own for a trainer or staff member with teams. */
   teams?: ClubTeam[];
+  /** The teams this trainer or staff member works with; null or empty for the whole club. */
+  myTeams?: ClubTeam[] | null;
+  /** The club itself, or a trainer with his own team: edits profiles and calls up players. */
+  manages?: boolean;
+  /** Vests and trainings per team, for teams with their own settings. */
+  teamVests?: Record<string, TeamVests>;
+  /** These players use GPS vests: settings filled in, a vest linked or a GPS file uploaded. */
+  hasVests?: boolean;
 };
 
 export async function loadClubContext(): Promise<ClubContext> {
@@ -83,7 +140,7 @@ export async function loadClubContext(): Promise<ClubContext> {
 
   const { data: membership, error: membershipError } = await supabase
     .from("club_members")
-    .select("club_id, role")
+    .select("*")
     .eq("user_id", user.id)
     .neq("role", "player")
     .limit(1)
@@ -91,7 +148,7 @@ export async function loadClubContext(): Promise<ClubContext> {
 
   if (membershipError) throw membershipError;
   if (!membership) throw new Error("No club is connected to this account yet.");
-  const memberRole: "owner" | "staff" = membership.role === "staff" ? "staff" : "owner";
+  const memberRole = clubRoleOf(membership);
 
   const { data: club, error: clubError } = await supabase
     .from("clubs")
@@ -125,9 +182,36 @@ export async function loadClubContext(): Promise<ClubContext> {
     teams.push(...sortTeams((teamRows ?? []) as ClubTeam[]));
   }
 
+  const teamIds = teamIdsOf(membership);
+  const myTeams = teamIds.length ? teams.filter((team) => teamIds.includes(team.id)) : null;
+  const [{ data: vestRows }, { count: linkedVests }] = await Promise.all([
+    supabase.from("team_vests").select("football_team_id, vest_count, trainings_per_week").eq("club_id", membership.club_id),
+    supabase.from("vest_assignments").select("label", { count: "exact", head: true }).eq("club_id", membership.club_id),
+  ]);
+  const teamVests: Record<string, TeamVests> = Object.fromEntries(
+    (vestRows ?? []).map((row) => [row.football_team_id as string, { vest_count: row.vest_count, trainings_per_week: row.trainings_per_week }])
+  );
+  // A trainer with one team works with the vests of that team, not those of the club.
+  if (myTeams) {
+    const own = myTeams.length === 1 ? teamVests[myTeams[0].id] : undefined;
+    (club as ClubInfo).vest_count = own?.vest_count ?? null;
+    (club as ClubInfo).trainings_per_week = own?.trainings_per_week ?? null;
+  }
+  const vestsSet = (row: TeamVests | ClubInfo) => Boolean(row.vest_count || row.trainings_per_week);
+  const shared = {
+    club: club as ClubInfo,
+    freePlaces,
+    memberRole,
+    teams: myTeams ?? teams,
+    myTeams,
+    manages: managesPlayers(membership),
+    teamVests,
+  };
+  const vestsKnown = Boolean(linkedVests) || vestsSet(club as ClubInfo) || Object.values(teamVests).some(vestsSet);
+
   const ids = (members ?? []).map((member) => member.user_id as string);
   if (ids.length === 0) {
-    return { club: club as ClubInfo, players: [], matches: [], freePlaces, memberRole, teams };
+    return { ...shared, players: [], matches: [], hasVests: vestsKnown };
   }
 
   const [{ data: players, error: playersError }, { data: matches, error: matchesError }] =
@@ -146,16 +230,34 @@ export async function loadClubContext(): Promise<ClubContext> {
   if (playersError) throw playersError;
   if (matchesError) throw matchesError;
 
+  const sessions = (matches ?? []) as ClubMatch[];
   return {
-    club: club as ClubInfo,
+    ...shared,
     players: ((players ?? []) as ClubPlayer[]).sort((a, b) =>
       (a.full_name ?? "").localeCompare(b.full_name ?? "")
     ),
-    matches: (matches ?? []) as ClubMatch[],
-    freePlaces,
-    memberRole,
-    teams,
+    matches: sessions,
+    hasVests: vestsKnown || sessions.some((session) => session.origin === "gps_file"),
   };
+}
+
+/** The same club with only the players, sessions and vests of one team. */
+export function contextOfTeam(context: ClubContext, teamId: string): ClubContext {
+  const players = context.players.filter((player) => player.football_team_id === teamId);
+  const ids = new Set(players.map((player) => player.id));
+  const vests = context.teamVests?.[teamId];
+  return {
+    ...context,
+    club: { ...context.club, vest_count: vests?.vest_count ?? null, trainings_per_week: vests?.trainings_per_week ?? null },
+    players,
+    matches: context.matches.filter((match) => ids.has(match.player_id)),
+  };
+}
+
+/** "KSK Knesselare", or "KSK Knesselare · U16" for a trainer or staff member of that team. */
+export function clubLine(context: ClubContext | null) {
+  if (!context) return " ";
+  return [context.club.name, ...(context.myTeams?.length ? [context.myTeams.map((team) => team.name).join(", ")] : [])].join(" · ");
 }
 
 export function playerScore(player: ClubPlayer, sessions: ClubMatch[]) {

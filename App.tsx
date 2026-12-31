@@ -161,6 +161,7 @@ function SignedIn({ session }: { session: Session }) {
       goTab("vest");
       setTeamStart({ mode: action === "startAll" ? "start" : action === "stopAll" ? "stop" : "read", n: Date.now() });
     }
+    else if (action === "linkVest") goTab("vest");
     else if (action === "add") {
       goTab("squad");
       setAdding(true);

@@ -2,10 +2,11 @@ import { useMemo, useState } from "react";
 import { Pressable, Switch, Text, View } from "react-native";
 import { Busy, Button, Card, ErrorText, Input, Label, Muted, Page, Strong, Title } from "../../ui";
 import { useTheme } from "../../theme";
-import { saveClubVests, type ClubContext } from "../../club";
+import { contextOfTeam, saveClubVests, type ClubContext } from "../../club";
 import { coachTips } from "../../shared/coachTips";
 import { LOAD_STATUS_NAMES, YOUNG_LOAD_TIP, loadAdvice, squadLoad, trainingWeeks, type LoadStatus } from "../../shared/training";
 import { formatDay } from "../../shared/clubData";
+import type { ClubTeam } from "../../shared/teams";
 import { vestRhythm } from "../../shared/vestRhythm";
 import { Chip, Group, GroupRow, Heading, one } from "./common";
 import { locale, t } from "../../i18n";
@@ -21,6 +22,7 @@ export default function Training({ context, onPlayer, onChanged }: { context: Cl
   const load = useMemo(() => (context ? squadLoad(context.players, context.matches) : null), [context]);
   const weeks = useMemo(() => (context ? trainingWeeks(context.matches) : []), [context]);
   const [openTip, setOpenTip] = useState(0);
+  const [vestsOpen, setVestsOpen] = useState(false);
 
   if (!context || !tips || !load)
     return (
@@ -128,13 +130,19 @@ export default function Training({ context, onPlayer, onChanged }: { context: Cl
         <Muted>{t("Per week: training days, and how many players trained in total.")}</Muted>
       </Card>
 
-      <Vests context={context} onChanged={onChanged} />
+      {context.myTeams && !context.hasVests && !vestsOpen ? (
+        <Button label={t("Our team uses GPS vests")} onPress={() => setVestsOpen(true)} secondary />
+      ) : (context.myTeams?.length ?? 0) > 1 ? (
+        context.myTeams!.map((team) => <Vests key={team.id} context={contextOfTeam(context, team.id)} team={team} onChanged={onChanged} />)
+      ) : (
+        <Vests context={context} team={context.myTeams?.[0]} onChanged={onChanged} />
+      )}
     </Page>
   );
 }
 
 /* Shared vests: who should wear one next, and the settings that pace streaks and awards (components/VestRotation). */
-function Vests({ context, onChanged }: { context: ClubContext; onChanged: () => void }) {
+function Vests({ context, team, onChanged }: { context: ClubContext; team?: ClubTeam; onChanged: () => void }) {
   const { c } = useTheme();
   const [vests, setVests] = useState(context.club.vest_count ?? null);
   const [trainings, setTrainings] = useState(context.club.trainings_per_week ?? null);
@@ -165,7 +173,7 @@ function Vests({ context, onChanged }: { context: ClubContext; onChanged: () => 
     setBusy(true);
     setError("");
     try {
-      await saveClubVests(context.club.id, nextVests, nextTrainings);
+      await saveClubVests(context.club.id, nextVests, nextTrainings, team?.id);
       setVests(nextVests);
       setTrainings(nextTrainings);
       setEditing(false);
@@ -180,7 +188,7 @@ function Vests({ context, onChanged }: { context: ClubContext; onChanged: () => 
   return (
     <>
       <Heading right={!editing ? <Text onPress={() => setEditing(true)} style={{ color: c.green, fontWeight: "800" }}>{t("Vest settings")}</Text> : undefined}>
-        {rotating ? t("Next to wear a vest") : t("GPS vests")}
+        {`${rotating ? t("Next to wear a vest") : t("GPS vests")}${team ? ` · ${team.name}` : ""}`}
       </Heading>
       {editing || trainings === null ? (
         <Card style={{ borderRadius: 24 }}>

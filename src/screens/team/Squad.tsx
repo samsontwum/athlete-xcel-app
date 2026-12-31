@@ -42,7 +42,7 @@ export default function Squad({
         <Busy text={t("Loading…")} />
       </Page>
     );
-  if (adding) return <AddPlayers context={context} onBack={() => onAdding(false)} />;
+  if (adding && context.manages) return <AddPlayers context={context} onBack={() => onAdding(false)} />;
   const player = open ? context.players.find((item) => item.id === open) : null;
   if (player) return <PlayerPage context={context} player={player} load={load?.players.find((row) => row.id === player.id) ?? null} feel={feel.find((row) => row.id === player.id) ?? null} onBack={() => onOpen(null)} onSession={onSession} />;
 
@@ -57,11 +57,11 @@ export default function Squad({
         {context.players.length === 1 ? t("1 player") : t("{count} players", { count: context.players.length })}
         {context.freePlaces !== null ? ` · ${t("{count} places left", { count: context.freePlaces })}` : ""}
       </Muted>
-      <Button label={t("Add players")} onPress={() => onAdding(true)} />
+      {context.manages && <Button label={t("Add players")} onPress={() => onAdding(true)} />}
       {context.players.length > 6 && <Input placeholder={t("Search a player")} value={query} onChangeText={setQuery} autoCorrect={false} />}
       {context.players.length === 0 ? (
         <Card style={{ borderRadius: 24 }}>
-          <Muted>{t("No players in your club yet. Call them up: each one gets an email to join your squad.")}</Muted>
+          <Muted>{context.manages ? t("No players in your club yet. Call them up: each one gets an email to join your squad.") : t("No players here yet. The club or the trainer adds them.")}</Muted>
         </Card>
       ) : (
         <Group>
@@ -209,6 +209,9 @@ function AddPlayers({ context, onBack }: { context: ClubContext; onBack: () => v
   const [rows, setRows] = useState<Row[]>([{ name: "", email: "" }]);
   const [youth, setYouth] = useState(false);
   const [squad, setSquad] = useState("");
+  // A trainer always calls up for his own team; the club may leave it open.
+  const teams = context.teams ?? [];
+  const [team, setTeam] = useState(context.myTeams?.[0]?.id ?? "");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -228,7 +231,7 @@ function AddPlayers({ context, onBack }: { context: ClubContext; onBack: () => v
     if (!valid.length) return setError(t("Fill in a name and an email address."));
     setBusy(true);
     try {
-      await sendCallUps(context.club.id, valid.map((row) => ({ name: row.name.trim(), email: row.email.trim() })), { youth, squad: squad.trim(), note: note.trim() });
+      await sendCallUps(context.club.id, valid.map((row) => ({ name: row.name.trim(), email: row.email.trim() })), { youth, squad: squad.trim(), team, note: note.trim() });
       setDone(valid.length === 1 ? t("1 call-up sent.") : t("{count} call-ups sent.", { count: valid.length }));
       setRows([{ name: "", email: "" }]);
     } catch (e) {
@@ -271,7 +274,27 @@ function AddPlayers({ context, onBack }: { context: ClubContext; onBack: () => v
           </View>
           <Switch value={youth} onValueChange={setYouth} trackColor={{ true: c.green, false: c.line }} />
         </View>
-        <Input placeholder={t("Squad, e.g. U17")} value={squad} onChangeText={setSquad} maxLength={40} />
+        {teams.length > 0 && !(context.myTeams?.length === 1) && (
+          <>
+            <Label>{t("Team")}</Label>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              {teams.map((item) => {
+                const on = item.id === team;
+                return (
+                  <Pressable
+                    key={item.id}
+                    onPress={() => setTeam(on && !context.myTeams ? "" : item.id)}
+                    accessibilityState={{ selected: on }}
+                    style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: on ? c.green : c.line, backgroundColor: on ? c.green : "transparent" }}
+                  >
+                    <Text style={{ color: on ? c.onGreen : c.ink, fontWeight: "700", fontSize: 13 }}>{item.name}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        )}
+        {!team && <Input placeholder={t("Squad, e.g. U17")} value={squad} onChangeText={setSquad} maxLength={40} />}
         <Input placeholder={t("Note for the players (optional)")} value={note} onChangeText={setNote} multiline maxLength={300} style={{ minHeight: 70, textAlignVertical: "top" }} />
         <Button label={busy ? t("Sending…") : valid.length > 1 ? t("Send {count} call-ups", { count: valid.length }) : t("Send call-up")} onPress={send} disabled={busy} />
         {!!error && <ErrorText>{error}</ErrorText>}

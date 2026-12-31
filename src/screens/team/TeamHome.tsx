@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { Busy, Card, ErrorText, Muted, Page, Strong } from "../../ui";
 import { useTheme } from "../../theme";
-import { attentionList, type Attention, type ClubContext, type SquadFeel } from "../../club";
+import { attentionList, clubLine, type Attention, type ClubContext, type SquadFeel } from "../../club";
 import { weekChallenge, weekRecap } from "../../shared/clubWeek";
 import { ageGroupLabel, playerScore } from "../../shared/clubData";
 import { average, belgianDay } from "../../shared/wellness";
@@ -15,7 +15,7 @@ import { t } from "../../i18n";
  * feels, the week's challenge and who is in form. Like the club home page
  * of the website.
  */
-export type TeamAction = "squad" | "training" | "vests" | "startAll" | "stopAll" | "add" | "settings" | "signout";
+export type TeamAction = "squad" | "training" | "vests" | "linkVest" | "startAll" | "stopAll" | "add" | "settings" | "signout";
 
 export default function TeamHome({
   name,
@@ -40,14 +40,19 @@ export default function TeamHome({
     if (context) attentionList(context, feel).then(setAttention).catch(() => setAttention([]));
   }, [context, feel]);
 
+  // A team without GPS vests is not bothered with vest actions.
+  const showVests = !context?.myTeams || Boolean(context.hasVests);
   const quick: MenuItem[] = [
-    { heading: t("All vests of the team") },
-    { icon: "record", label: t("Start all"), onPress: () => onAction("startAll") },
-    { icon: "power", label: t("Stop all"), onPress: () => onAction("stopAll") },
-    { icon: "download", label: t("Read all and upload"), onPress: () => onAction("vests") },
+    ...(showVests
+      ? ([
+          { heading: t("All vests of the team") },
+          { icon: "record", label: t("Start all"), onPress: () => onAction("startAll") },
+          { icon: "power", label: t("Stop all"), onPress: () => onAction("stopAll") },
+          { icon: "download", label: t("Read all and upload"), onPress: () => onAction("vests") },
+        ] satisfies MenuItem[])
+      : ([{ icon: "vest", label: t("Link the first vest"), onPress: () => onAction("linkVest") }] satisfies MenuItem[])),
     "line",
-    { icon: "user", label: t("Add players"), onPress: () => onAction("add") },
-    "line",
+    ...(context?.manages ? ([{ icon: "user", label: t("Add players"), onPress: () => onAction("add") }, "line"] satisfies MenuItem[]) : []),
     { icon: "stats", label: t("What to train on"), onPress: () => onAction("training") },
   ];
   const account: MenuItem[] = [
@@ -90,11 +95,11 @@ export default function TeamHome({
           <Text style={{ fontSize: 19, fontWeight: "900", color: c.green }}>{(context.club.name.trim()[0] ?? "?").toUpperCase()}</Text>
         </RoundButton>
         <View style={{ flex: 1 }} />
-        <RoundButton label={t("Quick: start, stop and read all vests, add players")} onPress={() => setMenu("quick")}>
+        <RoundButton label={showVests ? t("Quick: start, stop and read all vests, add players") : t("Quick actions")} onPress={() => setMenu("quick")}>
           <Icon name="plus" size={24} color={c.ink} />
         </RoundButton>
       </View>
-      <Text style={{ fontSize: 13, fontWeight: "800", color: c.green, letterSpacing: 1.2, textTransform: "uppercase", marginTop: 6 }}>{context.club.name}</Text>
+      <Text style={{ fontSize: 13, fontWeight: "800", color: c.green, letterSpacing: 1.2, textTransform: "uppercase", marginTop: 6 }}>{clubLine(context)}</Text>
       <Text style={{ fontSize: 30, fontWeight: "900", color: c.ink }}>{name ? t("Hello {name}", { name }) : t("Trainer mode")}</Text>
 
       <View style={{ flexDirection: "row", gap: 12 }}>

@@ -1,5 +1,5 @@
 import { supabase, SITE_URL } from "./supabase";
-import { loadClubContext, type ClubContext } from "./shared/clubData";
+import { clubLine, contextOfTeam, loadClubContext, type ClubContext } from "./shared/clubData";
 import { loadWatch } from "./shared/training";
 import { addDays, belgianDay, parseCheck, wellnessSignal, WELLNESS_COLUMNS, type WellnessCheck, type WellnessSignal } from "./shared/wellness";
 import { lang, t } from "./i18n";
@@ -7,9 +7,11 @@ import { lang, t } from "./i18n";
 /*
  * Trainer mode: the club's squad and what the coach should look at,
  * worked out like the club home page of the website (app/club/page.tsx).
- * The database rules decide what a coach may see: only his own club.
+ * The database rules decide what a coach may see: only his own club, and
+ * only his own team when the club invited him for a team.
  */
 export type { ClubContext };
+export { clubLine, contextOfTeam };
 export const loadClub = loadClubContext;
 
 const DAY = 24 * 3600 * 1000;
@@ -91,7 +93,8 @@ export async function attentionList(context: ClubContext, feel: SquadFeel[]): Pr
     const left = new Date(invite.expires_at as string).getTime() - now;
     return left > 0 && left < 3 * DAY;
   });
-  if (soon.length)
+  // Only the club, and a trainer for his own team, sends call-ups and changes profiles.
+  if (context.manages && soon.length)
     list.push({
       kind: "callups",
       title: soon.length === 1 ? t("1 call-up expiring soon") : t("{count} call-ups expiring soon", { count: soon.length }),
@@ -100,7 +103,7 @@ export async function attentionList(context: ClubContext, feel: SquadFeel[]): Pr
     });
 
   const incomplete = context.players.filter((player) => !player.position || !player.date_of_birth);
-  if (incomplete.length)
+  if (context.manages && incomplete.length)
     list.push({
       kind: "profile",
       title: incomplete.length === 1 ? t("1 profile missing position or birth date") : t("{count} profiles missing position or birth date", { count: incomplete.length }),
@@ -114,7 +117,7 @@ export async function attentionList(context: ClubContext, feel: SquadFeel[]): Pr
 
 type CallUp = { name: string; email: string };
 
-export async function sendCallUps(clubId: string, invitees: CallUp[], options: { youth: boolean; squad: string; note: string }) {
+export async function sendCallUps(clubId: string, invitees: CallUp[], options: { youth: boolean; squad: string; team?: string; note: string }) {
   const {
     data: { session },
   } = await supabase.auth.getSession();
@@ -122,7 +125,7 @@ export async function sendCallUps(clubId: string, invitees: CallUp[], options: {
   const response = await fetch(`${SITE_URL}/api/club-invitations`, {
     method: "POST",
     headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "create", clubId, invitees, youth: options.youth, squad: options.squad || undefined, note: options.note || undefined, lang }),
+    body: JSON.stringify({ action: "create", clubId, invitees, youth: options.youth, squad: options.team ? undefined : options.squad || undefined, team: options.team || undefined, note: options.note || undefined, lang }),
   });
   const body = (await response.json().catch(() => null)) as { error?: string; sent?: unknown; skipped?: unknown } | null;
   if (!response.ok) throw new Error(body?.error ?? `HTTP ${response.status}`);
@@ -160,7 +163,8 @@ export async function resendCallUp(invitationId: string) {
 
 /* ---------- Vests shared between players (lib/vestRhythm, set_club_vests) ---------- */
 
-export async function saveClubVests(clubId: string, vests: number | null, trainings: number) {
-  const { error } = await supabase.rpc("set_club_vests", { club: clubId, vests: vests ?? 0, trainings });
+/** For the whole club, or for one team of a trainer. */
+export async function saveClubVests(clubId: string, vests: number | null, trainings: number, team?: string) {
+  const { error } = await supabase.rpc("set_club_vests", { club: clubId, vests: vests ?? 0, trainings, ...(team ? { team } : {}) });
   if (error) throw error;
 }
