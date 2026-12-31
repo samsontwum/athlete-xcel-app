@@ -8,6 +8,14 @@ import { getLocales } from "expo-localization";
 type Lang = "nl" | "fr" | "en";
 
 const NL: Record<string, string> = {
+  "Do you use Google on the website? Choose “Forgot your password?” once and set a password for the same email address.": "Log je op de website in met Google? Kies één keer “Wachtwoord vergeten?” en stel een wachtwoord in voor hetzelfde e-mailadres.",
+  "This vest belongs to another team of your club. Ask the club to free it first.": "Dit vest is van een andere ploeg van je club. Vraag de club om het eerst vrij te maken.",
+  "Another team": "Een andere ploeg",
+  "Link the first vest": "Eerste vest koppelen",
+  "Quick actions": "Snelle acties",
+  "No players here yet. The club or the trainer adds them.": "Hier zijn nog geen spelers. De club of de trainer voegt ze toe.",
+  "Our team uses GPS vests": "Onze ploeg gebruikt gps-vesten",
+  "Team": "Ploeg",
   "Sign in": "Inloggen",
   "Sign in with your ATHLETE-XCEL account.": "Log in met je ATHLETE-XCEL-account.",
   Email: "E-mail",
@@ -1176,6 +1184,14 @@ const NL: Record<string, string> = {
 };
 
 const FR: Record<string, string> = {
+  "Do you use Google on the website? Choose “Forgot your password?” once and set a password for the same email address.": "Tu te connectes avec Google sur le site ? Choisis une fois « Mot de passe oublié ? » et définis un mot de passe pour la même adresse e-mail.",
+  "This vest belongs to another team of your club. Ask the club to free it first.": "Ce gilet appartient à une autre équipe de ton club. Demande d'abord au club de le libérer.",
+  "Another team": "Une autre équipe",
+  "Link the first vest": "Associer le premier gilet",
+  "Quick actions": "Actions rapides",
+  "No players here yet. The club or the trainer adds them.": "Pas encore de joueurs ici. Le club ou l'entraîneur les ajoute.",
+  "Our team uses GPS vests": "Notre équipe utilise des gilets GPS",
+  "Team": "Équipe",
   "Sign in": "Se connecter",
   "Sign in with your ATHLETE-XCEL account.": "Connecte-toi avec ton compte ATHLETE-XCEL.",
   Email: "E-mail",

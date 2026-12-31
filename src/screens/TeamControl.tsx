@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { scanVests, VestConnection, type FoundVest } from "../vest";
-import { playerOfVest, type Team } from "../team";
+import { isOtherTeamsVest, playerOfVest, type Team } from "../team";
 import { useTheme } from "../theme";
 import { Back, Busy, Button, Card, Muted, Page, Strong, Title } from "../ui";
 import { ScanPulse } from "../anim";
@@ -55,6 +55,8 @@ export default function TeamControl({ team, mode, onBack }: { team: Team; mode: 
     }
     setRows(
       found
+        // Two teams on the field next to each other: never touch the vests of the other team.
+        .filter((vest) => !isOtherTeamsVest(team, vest.name))
         .map((vest) => {
           const player = playerOfVest(team, vest.name);
           return { vest, name: player?.name ?? vest.name, linked: !!player, state: "waiting" as const, battery: null, message: "" };

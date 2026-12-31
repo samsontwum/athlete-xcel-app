@@ -1,3 +1,4 @@
+import { sortTeams } from "./shared/teams";
 import { supabase } from "./supabase";
 
 /*
@@ -5,7 +6,8 @@ import { supabase } from "./supabase";
  * which vest each player wears. The link is the website's
  * vest_assignments table (club, vest name → player), so a vest linked in
  * the app is also known on the website, and the other way round. Only
- * the club's owner and staff can read or change it (database rules).
+ * the club's owner and staff can read or change it (database rules). A
+ * trainer who runs one team gets the players and vests of that team only.
  */
 export type TeamPlayer = { id: string; name: string };
 export type Team = {
@@ -14,6 +16,8 @@ export type Team = {
   players: TeamPlayer[];
   /** vest label → player id */
   vests: Record<string, string>;
+  /** Vest labels that belong to other teams of the club: leave those alone. */
+  otherVests: string[];
 };
 
 /** The key a vest is remembered by, as on the website (lib/vestAssignments): lower case, single spaces. */
@@ -24,27 +28,34 @@ function vestLabel(name: string) {
 export async function loadTeam(userId: string): Promise<Team | null> {
   const { data: memberships, error } = await supabase
     .from("club_members")
-    .select("club_id, clubs(name)")
+    .select("*, clubs(name)")
     .eq("user_id", userId)
     .in("role", ["owner", "staff"])
     .limit(1);
   if (error) throw error;
-  const first = (memberships ?? [])[0] as { club_id: string; clubs: { name: string } | { name: string }[] | null } | undefined;
+  const first = (memberships ?? [])[0] as { club_id: string; role: string; team_ids?: string[] | null; clubs: { name: string } | { name: string }[] | null } | undefined;
   if (!first) return null;
-  const clubName = Array.isArray(first.clubs) ? (first.clubs[0]?.name ?? "") : (first.clubs?.name ?? "");
+  const teamIds = first.role === "staff" ? (first.team_ids ?? []) : [];
+  const club = Array.isArray(first.clubs) ? (first.clubs[0]?.name ?? "") : (first.clubs?.name ?? "");
 
-  const [{ data: members }, { data: vestRows }] = await Promise.all([
+  const [{ data: members }, { data: vestRows }, { data: teamRows }, { data: others }] = await Promise.all([
     supabase.from("club_members").select("user_id").eq("club_id", first.club_id).eq("role", "player"),
     supabase.from("vest_assignments").select("label, player_id").eq("club_id", first.club_id),
+    teamIds.length ? supabase.from("football_teams").select("name").in("id", teamIds) : Promise.resolve({ data: [] as { name: string }[] }),
+    teamIds.length ? supabase.rpc("vests_of_other_teams", { club: first.club_id }) : Promise.resolve({ data: [] as string[] }),
   ]);
+  const clubName = [club, sortTeams((teamRows ?? []) as { name: string }[]).map((row) => row.name).join(", ")].filter(Boolean).join(" · ");
   const ids = (members ?? []).map((row) => row.user_id as string);
   const { data: profiles } = ids.length ? await supabase.from("profiles").select("id, full_name").in("id", ids) : { data: [] };
   const players = (profiles ?? [])
     .map((row) => ({ id: row.id as string, name: ((row.full_name as string | null) ?? "").trim() || "?" }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const vests = Object.fromEntries((vestRows ?? []).map((row) => [row.label as string, row.player_id as string]));
-  return { clubId: first.club_id, clubName, players, vests };
+  return { clubId: first.club_id, clubName, players, vests, otherVests: (others ?? []) as string[] };
 }
+
+/** This vest is worn by a player of another team of the club. */
+export const isOtherTeamsVest = (team: Team, vestName: string) => team.otherVests.includes(vestLabel(vestName));
 
 export async function linkVest(team: Team, vestName: string, playerId: string | null) {
   const label = vestLabel(vestName);

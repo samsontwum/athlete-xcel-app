@@ -51,6 +51,7 @@ export default function Login({ onBack }: { onBack: () => void }) {
         <Pressable onPress={() => Linking.openURL(`${SITE_URL}/forgot-password`)} style={{ paddingVertical: 8 }}>
           <Text style={{ color: c.green, fontWeight: "700", textAlign: "center" }}>{t("Forgot your password?")}</Text>
         </Pressable>
+        <Muted>{t("Do you use Google on the website? Choose “Forgot your password?” once and set a password for the same email address.")}</Muted>
       </Page>
     </KeyboardAvoidingView>
   );

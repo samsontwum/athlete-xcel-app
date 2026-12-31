@@ -11,7 +11,7 @@ import { ReadFlow, ScanPulse } from "../anim";
 import { MatchQuestions, type MatchAnswers } from "../matchForm";
 import { NO_MATCH_DETAILS } from "../shared/matchDetails";
 import { loadAllFields, fieldOf, type Field } from "../fields";
-import { playerOfVest, type Team, type TeamPlayer } from "../team";
+import { isOtherTeamsVest, playerOfVest, type Team, type TeamPlayer } from "../team";
 import { useTheme } from "../theme";
 import { Back, Busy, Button, Card, Choice, ErrorText, Label, Muted, Page, Section, Strong, Title } from "../ui";
 import { t } from "../i18n";
@@ -86,7 +86,7 @@ export default function TeamRead({ team, onBack, onUploaded }: { team: Team; onB
       .map((vest) => ({ vest, player: playerOfVest(team, vest.name) }))
       .filter((item): item is { vest: FoundVest; player: TeamPlayer } => item.player !== null)
       .sort((a, b) => a.player.name.localeCompare(b.player.name));
-    setUnlinked(found.length - linked.length);
+    setUnlinked(found.filter((vest) => !isOtherTeamsVest(team, vest.name)).length - linked.length);
     setRows(linked.map(({ vest, player }) => ({ vest, player, state: "waiting", uploaded: 0, skipped: 0, progress: 0, total: 0, message: "" })));
     setPhase("found");
   }
