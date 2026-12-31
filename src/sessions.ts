@@ -1,3 +1,4 @@
+import { credibleSpeed } from "./shared/sessionMath";
 import { supabase } from "./supabase";
 
 /*
@@ -71,7 +72,7 @@ export function summary(rows: SessionRow[]) {
     kmPerSession: rows.length ? km / rows.length : 0,
     highIntensityKm: total("high_intensity_distance_km"),
     sprintKm: total("sprint_distance_km"),
-    topSpeed: best(rows, "top_speed_kmh"),
+    topSpeed: best(rows.filter((row) => credibleSpeed(row.top_speed_kmh) !== null), "top_speed_kmh"),
     longest: best(rows, "distance_km"),
     mostSprint: best(rows, "sprint_distance_km"),
     mostAccelerations: best(rows, "accelerations"),

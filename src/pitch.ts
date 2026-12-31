@@ -67,6 +67,68 @@ export function sizeProblem(lengthM: number, widthM: number): "length" | "width"
   return null;
 }
 
+/* A corner further than this from a neat rectangle was put in the wrong place. */
+const SKEW_LIMIT_M = 6;
+
+/**
+ * Corners that cannot be right: "turned" when the goal lines are longer than
+ * the sidelines (the whole heat map would be a quarter turn off), "skewed"
+ * when the four corners do not make a rectangle.
+ */
+export function shapeProblem(corners: Corners): "turned" | "skewed" | null {
+  const frame = frameOf(corners);
+  if (frame.widthM > frame.lengthM * 1.05) return "turned";
+  const off = Object.values(corners).map((corner) => {
+    const { X, Y } = frame.toPitch(corner);
+    return Math.hypot(Math.abs(X) - frame.widthM / 2, Math.abs(Y) - frame.lengthM / 2);
+  });
+  return Math.max(...off) > SKEW_LIMIT_M ? "skewed" : null;
+}
+
+/** The middle one of the measured positions: one bad position does not move the corner, as it does with an average. */
+export function middlePosition(points: LatLon[]): LatLon {
+  const middle = (key: keyof LatLon) => {
+    const sorted = points.map((point) => point[key]).sort((a, b) => a - b);
+    const half = sorted.length >> 1;
+    return sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
+  };
+  return { latitude: middle("latitude"), longitude: middle("longitude") };
+}
+
+/* Metres beside the lines that still count as on the pitch. */
+const LINE_MARGIN_M = 3;
+/* With less of the session on a pitch than this, it was not played there. */
+const MIN_SHARE = 0.25;
+
+/**
+ * Which pitch a session was played on: the one with the largest share of the
+ * positions between its lines. The distance to the centre alone picks the
+ * wrong one at a sports park with pitches side by side. Pitches that fit
+ * equally well (a small one inside a big one): the nearest centre. -1 when
+ * none fits.
+ */
+export function bestPitch(pitches: Corners[], points: LatLon[]): number {
+  if (!points.length) return -1;
+  const step = Math.max(1, Math.floor(points.length / 1000));
+  const some = points.filter((_, index) => index % step === 0);
+  const middle = middlePosition(some);
+  let best = { index: -1, share: 0, distance: Infinity };
+  pitches.forEach((corners, index) => {
+    const frame = frameOf(corners);
+    const distance = metres(frame.centre, middle);
+    if (distance > 250) return;
+    const inside = some.filter((point) => {
+      const { X, Y } = frame.toPitch(point);
+      return Math.abs(X) <= frame.widthM / 2 + LINE_MARGIN_M && Math.abs(Y) <= frame.lengthM / 2 + LINE_MARGIN_M;
+    }).length;
+    const share = inside / some.length;
+    if (share < MIN_SHARE) return;
+    const equal = Math.abs(share - best.share) <= 0.03;
+    if (equal ? distance < best.distance : share > best.share) best = { index, share, distance };
+  });
+  return best.index;
+}
+
 /** Metres between two positions. */
 export function metres(a: LatLon, b: LatLon) {
   const q = local(a, b);

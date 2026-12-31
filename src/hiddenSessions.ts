@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { VestFile } from "./protocol";
+import { recordedMs } from "./download";
 
 /*
  * Sessions the player removed from the list. The vest has no command to
@@ -14,7 +15,7 @@ export const SHORT_SECONDS = 60;
 
 export const sessionKey = (vestId: string, file: VestFile) => `${vestId}:${file.id}:${file.startDateRaw}:${file.startMs}`;
 
-export const durationSeconds = (file: VestFile) => Math.max(0, (file.endMs - file.startMs) / 1000);
+export const durationSeconds = (file: VestFile) => recordedMs(file) / 1000;
 
 export async function loadHidden(): Promise<Set<string>> {
   try {

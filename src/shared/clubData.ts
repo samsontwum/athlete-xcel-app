@@ -6,6 +6,7 @@ import {
   getAgeGroup,
   type PerformanceRecord,
 } from "./performanceScore";
+import { ageOn } from "./sessionMath";
 import { sortTeams, type ClubTeam } from "./teams";
 
 /*
@@ -168,11 +169,7 @@ export function playerScore(player: ClubPlayer, sessions: ClubMatch[]) {
 }
 
 export function ageGroupLabel(dateOfBirth: string | null, now: number) {
-  if (!dateOfBirth) return null;
-  const birth = new Date(dateOfBirth).getTime();
-  if (Number.isNaN(birth)) return null;
-  const age = Math.floor((now - birth) / (365.25 * 24 * 3600 * 1000));
-  const group = getAgeGroup(age);
+  const group = getAgeGroup(ageOn(dateOfBirth, now));
   return group === "Unknown" ? null : group.replace("-", "–");
 }
 

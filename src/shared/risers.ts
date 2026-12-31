@@ -1,6 +1,7 @@
 /* Copied from the website (lib/risers.ts); keep the two the same. */
 import { sessionCounts, type TrustFields } from "./dataTrust";
 import { t } from "../i18n";
+import { credibleSpeed } from "./sessionMath";
 
 /*
  * Fastest risers: players whose measured numbers went up the most. The
@@ -55,8 +56,8 @@ const average = (values: number[]) => values.reduce((sum, value) => sum + value,
 
 function compare(metric: RiserMetric, earlier: RiserSession[], recent: RiserSession[]) {
   if (metric === "top_speed_kmh") {
-    const a = earlier.map((s) => num(s.top_speed_kmh)).filter((v): v is number => v !== null);
-    const b = recent.map((s) => num(s.top_speed_kmh)).filter((v): v is number => v !== null);
+    const a = earlier.map((s) => credibleSpeed(s.top_speed_kmh)).filter((v): v is number => v !== null);
+    const b = recent.map((s) => credibleSpeed(s.top_speed_kmh)).filter((v): v is number => v !== null);
     if (a.length < MIN_EARLIER || b.length < 2) return null;
     return { before: Math.max(...a), now: Math.max(...b) };
   }
