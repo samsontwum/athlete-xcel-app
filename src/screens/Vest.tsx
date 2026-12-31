@@ -13,7 +13,7 @@ import FileUpload, { OtherVestCard } from "./FileUpload";
 import { MatchQuestions, type MatchAnswers } from "../matchForm";
 import { NO_MATCH_DETAILS } from "../shared/matchDetails";
 import { plannedMatchAnswers } from "../matchDay";
-import { loadAllFields, nearestField, type Field } from "../fields";
+import { loadAllFields, fieldOf, type Field } from "../fields";
 import { durationSeconds, loadHidden, saveHidden, sessionKey, SHORT_SECONDS } from "../hiddenSessions";
 import { linkVest, playerOfVest, withLink, type Team } from "../team";
 import { loadUploaded, markUploaded } from "../uploaded";
@@ -122,7 +122,7 @@ function Search({
     try {
       await scanVests((found) => setVests((list) => (list.some((v) => v.id === found.id) ? list : [...list, found])));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(t(e instanceof Error ? e.message : String(e)));
     } finally {
       setScanning(false);
     }
@@ -695,8 +695,8 @@ function Result({
   useEffect(() => {
     loadAllFields().then((list) => {
       setFields(list);
-      // The field nearest to where the session was played, if one is saved.
-      setFieldId(nearestField(list, points)?.id ?? "");
+      // The field the session was played on, if it is saved.
+      setFieldId(fieldOf(list, points)?.id ?? "");
     });
   }, [points]);
 

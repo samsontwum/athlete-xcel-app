@@ -1,6 +1,6 @@
 /* Copied from the website (lib/performanceScore.ts); keep the two the same. */
 import { positionGroup } from "./positions";
-import { PER90_MIN_MINUTES } from "./sessionMath";
+import { ageOn, credibleSpeed } from "./sessionMath";
 
 export type PerformanceRecord = {
   match_date?: string | null;
@@ -34,46 +34,6 @@ export type AgeGroup =
   | "22+"
   | "Unknown";
 
-
-function calculateAge(
-  dateOfBirth: string | null | undefined
-): number | null {
-  if (!dateOfBirth) {
-    return null;
-  }
-
-  const birthDate = new Date(dateOfBirth);
-
-  if (Number.isNaN(birthDate.getTime())) {
-    return null;
-  }
-
-  const today = new Date();
-
-  let age =
-    today.getFullYear() -
-    birthDate.getFullYear();
-
-  const monthDifference =
-    today.getMonth() -
-    birthDate.getMonth();
-
-  if (
-    monthDifference < 0 ||
-    (
-      monthDifference === 0 &&
-      today.getDate() < birthDate.getDate()
-    )
-  ) {
-    age -= 1;
-  }
-
-  if (age < 0 || age > 100) {
-    return null;
-  }
-
-  return age;
-}
 
 export function getAgeGroup(
   age: number | null | undefined
@@ -130,7 +90,7 @@ export type AgePerformanceComparison = {
 export function createAgePerformanceComparison(
   dateOfBirth: string | null | undefined
 ): AgePerformanceComparison {
-  const age = calculateAge(dateOfBirth);
+  const age = ageOn(dateOfBirth);
   const ageGroup = getAgeGroup(age);
 
   if (age === null) {
@@ -313,10 +273,16 @@ export function calculatePerformanceScore(
 ): PerformanceScore {
   const normalizedPosition = normalizePosition(position);
 
+  /*
+   * The age on the day of the latest session, not today: a match keeps
+   * its score when the player gets older.
+   */
+  const latest = performances.reduce(
+    (last, session) => (session.match_date && session.match_date > last ? session.match_date : last),
+    ""
+  );
   const age =
-    options.age ?? calculateAge(options.dateOfBirth);
-
-  const ageGroup = getAgeGroup(age);
+    options.age ?? ageOn(options.dateOfBirth, latest || Date.now());
 
   if (performances.length === 0) {
     return {
@@ -342,7 +308,7 @@ export function calculatePerformanceScore(
 
   const categories = calculateCategoryScores(
     scored,
-    ageGroup,
+    physicalStandard(options.age ?? exactAge(options.dateOfBirth, latest || Date.now()), normalizedPosition),
     performances
   );
 
@@ -446,9 +412,9 @@ type MeasuredCategoryScores = {
  * These are starting points: recalibrate them per age group once the
  * pilot has enough real matches.
  */
-type Reference = { floor: number; typical: number; elite: number };
+export type Reference = { floor: number; typical: number; elite: number };
 
-type PhysicalStandard = {
+export type PhysicalStandard = {
   distancePer90: Reference;
   highIntensityPer90: Reference;
   sprintPer90: Reference;
@@ -491,6 +457,89 @@ const PHYSICAL_STANDARDS: Record<AgeGroup, PhysicalStandard> = {
   Unknown: ADULT,
 };
 
+/*
+ * Goalkeepers run far less than outfield players: 5.6 km a match against
+ * 10 to 11 km, with about 56 m of high-speed running and 11 m of sprints
+ * (Di Salvo et al. 2008, elite goalkeepers). Measured with outfield levels
+ * a good goalkeeper would score close to 0, so the running levels are his
+ * own, as a share of the outfield level for his age. Top speed and
+ * accelerations keep the outfield levels until there is goalkeeper data.
+ */
+const GOALKEEPER_SHARE = { distance: 0.52, highIntensity: 0.12, sprint: 0.06 };
+
+/*
+ * The age each group's levels stand for. Between two of these ages the
+ * levels move gradually, so a player does not lose points on his birthday.
+ */
+const AGE_ANCHORS: [number, AgeGroup][] = [
+  [11, "Under 13"],
+  [15, "13-16"],
+  [19.5, "17-21"],
+  [23, "22+"],
+];
+
+const YEAR_MS = 365.25 * 24 * 3600 * 1000;
+
+/* Age with decimals, for the levels only. */
+function exactAge(dateOfBirth: string | null | undefined, on: string | number): number | null {
+  if (ageOn(dateOfBirth, on) === null) return null;
+  return (new Date(on).getTime() - new Date(dateOfBirth!).getTime()) / YEAR_MS;
+}
+
+const mixReference = (a: Reference, b: Reference, share: number): Reference => ({
+  floor: a.floor + (b.floor - a.floor) * share,
+  typical: a.typical + (b.typical - a.typical) * share,
+  elite: a.elite + (b.elite - a.elite) * share,
+});
+
+const scaleReference = (reference: Reference, share: number): Reference => ({
+  floor: reference.floor * share,
+  typical: reference.typical * share,
+  elite: reference.elite * share,
+});
+
+/** The levels for an exact age (adult levels without an age) and position. */
+export function physicalStandard(age: number | null | undefined, position: Position = "Unknown"): PhysicalStandard {
+  let standard = ADULT;
+  if (age !== null && age !== undefined && Number.isFinite(age)) {
+    const next = AGE_ANCHORS.findIndex(([anchor]) => age < anchor);
+    if (next === 0) standard = PHYSICAL_STANDARDS[AGE_ANCHORS[0][1]];
+    else if (next > 0) {
+      const [fromAge, from] = AGE_ANCHORS[next - 1];
+      const [toAge, to] = AGE_ANCHORS[next];
+      const share = (age - fromAge) / (toAge - fromAge);
+      const a = PHYSICAL_STANDARDS[from];
+      const b = PHYSICAL_STANDARDS[to];
+      standard = {
+        distancePer90: mixReference(a.distancePer90, b.distancePer90, share),
+        highIntensityPer90: mixReference(a.highIntensityPer90, b.highIntensityPer90, share),
+        sprintPer90: mixReference(a.sprintPer90, b.sprintPer90, share),
+        topSpeed: mixReference(a.topSpeed, b.topSpeed, share),
+        accelerationsPer90: mixReference(a.accelerationsPer90, b.accelerationsPer90, share),
+      };
+    }
+  }
+  if (position !== "Goalkeeper") return standard;
+  return {
+    ...standard,
+    distancePer90: scaleReference(standard.distancePer90, GOALKEEPER_SHARE.distance),
+    highIntensityPer90: scaleReference(standard.highIntensityPer90, GOALKEEPER_SHARE.highIntensity),
+    sprintPer90: scaleReference(standard.sprintPer90, GOALKEEPER_SHARE.sprint),
+  };
+}
+
+/** The typical level per age group: the 50 points of the score. Also used by the coach tips and the app's exercises. */
+export function typicalLevels(group: AgeGroup) {
+  const standard = PHYSICAL_STANDARDS[group];
+  return {
+    speed: standard.topSpeed.typical,
+    distance90: standard.distancePer90.typical,
+    hi90: standard.highIntensityPer90.typical,
+    sprint90: standard.sprintPer90.typical,
+    acc90: standard.accelerationsPer90.typical,
+  };
+}
+
 /* 0 at the floor, 50 at the typical level, 90 at the elite level, up to 100 above it. */
 export function referenceScore(value: number, { floor, typical, elite }: Reference): number {
   if (value <= floor) return 0;
@@ -499,11 +548,14 @@ export function referenceScore(value: number, { floor, typical, elite }: Referen
   return Math.min(100, 90 + (10 * (value - elite)) / ((elite - typical) / 2));
 }
 
+/** Below this many minutes in total, the score fills up with the typical level. */
+const SCORE_MIN_MINUTES = 45;
+
 type NumericField = Exclude<keyof PerformanceRecord, "match_date" | "session_type">;
 
 function calculateCategoryScores(
   performances: PerformanceRecord[],
-  ageGroup: AgeGroup = "Unknown",
+  standard: PhysicalStandard = ADULT,
   /** Every session, matches and training: used for peak values like top speed. */
   allSessions: PerformanceRecord[] = performances
 ): MeasuredCategoryScores {
@@ -518,12 +570,13 @@ function calculateCategoryScores(
    * 90 minutes. A substitute who plays 20 minutes is no longer
    * compared with a player who played the full match.
    *
-   * The minimum denominator is 45 minutes, so one great cameo of a few
-   * minutes cannot produce an extreme per-90 value (see lib/sessionMath).
+   * With less than 45 minutes in total, the missing minutes count at the
+   * typical level: one great cameo cannot give an extreme score, and a
+   * short substitute appearance is no longer scored as if he stood still.
    *
    * Older imports without minutes fall back to a per-match average.
    */
-  const per90 = (field: NumericField): number | null => {
+  const per90 = (field: NumericField, reference: Reference): number | null => {
     const recorded = performances.filter((match) =>
       isRecorded(match[field])
     );
@@ -547,7 +600,8 @@ function calculateCategoryScores(
         0
       );
 
-      return (total / Math.max(minutes, PER90_MIN_MINUTES)) * 90;
+      const missing = Math.max(0, SCORE_MIN_MINUTES - minutes);
+      return ((total + (reference.typical * missing) / 90) / (minutes + missing)) * 90;
     }
 
     return (
@@ -558,11 +612,11 @@ function calculateCategoryScores(
     );
   };
 
-  const highest = (field: NumericField): number | null => {
+  // Speeds no player can reach are GPS errors and are left out.
+  const topSpeed = (): number | null => {
     const values = allSessions
-      .map((match) => match[field])
-      .filter(isRecorded)
-      .map(Number);
+      .map((match) => credibleSpeed(match.top_speed_kmh))
+      .filter((value): value is number => value !== null);
 
     return values.length > 0 ? Math.max(...values) : null;
   };
@@ -591,15 +645,15 @@ function calculateCategoryScores(
 
   /* ------------------------- GPS (vest) ------------------------- */
 
-  const standard = PHYSICAL_STANDARDS[ageGroup];
+  const rate = (field: NumericField, reference: Reference) => scale(per90(field, reference), reference);
 
-  const endurance = scale(per90("distance_km"), standard.distancePer90);
-  const intensity = scale(per90("high_intensity_distance_km"), standard.highIntensityPer90);
-  const speed = scale(highest("top_speed_kmh"), standard.topSpeed);
-  const sprinting = scale(per90("sprint_distance_km"), standard.sprintPer90);
+  const endurance = rate("distance_km", standard.distancePer90);
+  const intensity = rate("high_intensity_distance_km", standard.highIntensityPer90);
+  const speed = scale(topSpeed(), standard.topSpeed);
+  const sprinting = rate("sprint_distance_km", standard.sprintPer90);
   const explosiveness = combine([
-    scale(per90("accelerations"), standard.accelerationsPer90),
-    scale(per90("decelerations"), standard.accelerationsPer90),
+    rate("accelerations", standard.accelerationsPer90),
+    rate("decelerations", standard.accelerationsPer90),
   ]);
 
   return { endurance, intensity, speed, sprinting, explosiveness };

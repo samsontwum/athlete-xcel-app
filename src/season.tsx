@@ -1,3 +1,4 @@
+import { credibleSpeed } from "./shared/sessionMath";
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useTheme } from "./theme";
@@ -24,7 +25,7 @@ type Series = { label: string; unit: string; value: (row: SessionRow) => number 
 
 const SERIES: Series[] = [
   { label: "Distance", unit: "km", value: (row) => num(row.distance_km), show: (v) => `${one(v)} km` },
-  { label: "Top speed", unit: "km/h", value: (row) => num(row.top_speed_kmh), show: (v) => `${one(v)} km/h` },
+  { label: "Top speed", unit: "km/h", value: (row) => credibleSpeed(row.top_speed_kmh), show: (v) => `${one(v)} km/h` },
   { label: "Sprint distance", unit: "m", value: (row) => (num(row.sprint_distance_km) === null ? null : (num(row.sprint_distance_km) as number) * 1000), show: (v) => `${Math.round(v)} m` },
 ];
 
@@ -40,10 +41,10 @@ export default function Season({ rows, training, onOpen }: { rows: SessionRow[];
   );
 
   const totalKm = list.reduce((sum, row) => sum + (num(row.distance_km) ?? 0), 0);
-  const speeds = list.map((row) => num(row.top_speed_kmh) ?? 0);
+  const speeds = list.map((row) => credibleSpeed(row.top_speed_kmh) ?? 0);
   const bestSpeed = speeds.length ? Math.max(...speeds) : 0;
   const most = list.reduce<SessionRow | null>((best, row) => ((num(row.distance_km) ?? 0) > (num(best?.distance_km) ?? -1) ? row : best), null);
-  const fastest = list.reduce<SessionRow | null>((best, row) => ((num(row.top_speed_kmh) ?? 0) > (num(best?.top_speed_kmh) ?? -1) ? row : best), null);
+  const fastest = list.reduce<SessionRow | null>((best, row) => ((credibleSpeed(row.top_speed_kmh) ?? 0) > (credibleSpeed(best?.top_speed_kmh) ?? -1) ? row : best), null);
 
   return (
     <>
@@ -78,7 +79,7 @@ export default function Season({ rows, training, onOpen }: { rows: SessionRow[];
           <Section>{training ? t("Best trainings") : t("Best matches")}</Section>
           <Card style={{ padding: 0, gap: 0 }}>
             {most && <BestRow title={t("Most distance")} row={most} value={`${one(num(most.distance_km) ?? 0)} km`} onOpen={onOpen} />}
-            {fastest && <BestRow title={t("Fastest")} row={fastest} value={`${one(num(fastest.top_speed_kmh) ?? 0)} km/h`} onOpen={onOpen} border />}
+            {fastest && <BestRow title={t("Fastest")} row={fastest} value={`${one(credibleSpeed(fastest.top_speed_kmh) ?? 0)} km/h`} onOpen={onOpen} border />}
           </Card>
           <Muted>{t("Tap a bar to open that session.")}</Muted>
         </>
@@ -132,7 +133,7 @@ function Trend({ list }: { list: SessionRow[] }) {
   };
   const lines = [
     { label: t("Distance per session"), pick: (row: SessionRow) => num(row.distance_km), show: (v: number) => `${one(Math.abs(v))} km` },
-    { label: t("Top speed"), pick: (row: SessionRow) => num(row.top_speed_kmh), show: (v: number) => `${one(Math.abs(v))} km/h` },
+    { label: t("Top speed"), pick: (row: SessionRow) => credibleSpeed(row.top_speed_kmh), show: (v: number) => `${one(Math.abs(v))} km/h` },
   ]
     .map((line) => {
       const before = average(list.slice(0, half), line.pick);

@@ -1,5 +1,6 @@
 import { Platform, PermissionsAndroid } from "react-native";
-import BleManager, { type Peripheral } from "react-native-ble-manager";
+import BleManager, { BleState, type Peripheral } from "react-native-ble-manager";
+import { isComplete, recordedMs, sameEnd, type Attempt } from "./download";
 import {
   NOTIFY_UUID,
   REPLY,
@@ -28,18 +29,57 @@ export type FoundVest = { id: string; name: string; rssi: number };
 
 let started = false;
 
+/** Texts for the screen (English, for t()). */
+const OFF = "Bluetooth is off. Turn it on and try again.";
+const NOT_ALLOWED = "The app may not use Bluetooth. Allow it in the settings of your phone.";
+const UNREACHABLE = "The vest could not be reached. Turn it on and close other apps that use it.";
+const LOST = "The connection with the vest was lost. Keep your phone close to the vest and try again.";
+const INCOMPLETE = "The recording did not arrive completely. Keep your phone close to the vest and try again.";
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** A promise that gives up after `ms`: connecting on an iPhone never stops by itself. */
+function within<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      () => {
+        clearTimeout(timer);
+        reject(new Error(message));
+      }
+    );
+  });
+}
+
+/** Says so when Bluetooth is off or not allowed, instead of finding no vests. */
+async function checkBluetooth() {
+  let state = await BleManager.checkState();
+  // An iPhone needs a moment after the start before it knows.
+  for (let i = 0; i < 10 && (state === BleState.Unknown || state === BleState.Resetting); i++) {
+    await wait(200);
+    state = await BleManager.checkState();
+  }
+  if (state === BleState.Off) throw new Error(OFF);
+  if (state === BleState.Unauthorized) throw new Error(NOT_ALLOWED);
+}
+
 async function startBluetooth() {
   if (Platform.OS === "android") {
-    await PermissionsAndroid.requestMultiple([
-      PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN,
-      PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT,
-      PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-    ]);
+    const { BLUETOOTH_SCAN, BLUETOOTH_CONNECT, ACCESS_FINE_LOCATION } = PermissionsAndroid.PERMISSIONS;
+    const answers = await PermissionsAndroid.requestMultiple([BLUETOOTH_SCAN, BLUETOOTH_CONNECT, ACCESS_FINE_LOCATION]);
+    // Android 12 and later ask for Bluetooth itself; before that it comes with the location.
+    const needed = Number(Platform.Version) >= 31 ? [BLUETOOTH_SCAN, BLUETOOTH_CONNECT] : [ACCESS_FINE_LOCATION];
+    if (needed.some((permission) => answers[permission] !== PermissionsAndroid.RESULTS.GRANTED)) throw new Error(NOT_ALLOWED);
   }
   if (!started) {
     await BleManager.start({ showAlert: true });
     started = true;
   }
+  await checkBluetooth();
 }
 
 const vestName = (p: Peripheral) => p.name ?? p.advertising?.localName ?? "";
@@ -51,17 +91,20 @@ export async function scanVests(onFound: (vest: FoundVest) => void): Promise<voi
     const name = vestName(p);
     if (isVestName(name)) onFound({ id: p.id, name, rssi: p.rssi });
   });
-  return new Promise((resolve) => {
-    const stop = BleManager.onStopScan(() => {
+  return new Promise((resolve, reject) => {
+    const finish = (error?: Error) => {
+      clearTimeout(timer);
       found.remove();
       stop.remove();
-      resolve();
-    });
-    BleManager.scan({ serviceUUIDs: [], seconds: 8, allowDuplicates: false }).catch(() => {
-      found.remove();
-      stop.remove();
-      resolve();
-    });
+      if (error) reject(error);
+      else resolve();
+    };
+    const stop = BleManager.onStopScan(() => finish());
+    // In case the phone never says that the scan stopped.
+    const timer = setTimeout(() => finish(), 12000);
+    BleManager.scan({ serviceUUIDs: [], seconds: 8, allowDuplicates: false }).catch(() =>
+      finish(new Error("Searching for vests did not work. Turn Bluetooth off and on and try again."))
+    );
   });
 }
 
@@ -69,31 +112,61 @@ type Listener = (bytes: Uint8Array) => void;
 
 export class VestConnection {
   private listeners = new Set<Listener>();
-  private subscription: { remove(): void } | null = null;
+  private subscriptions: { remove(): void }[] = [];
+  /** Requests that are waiting; they stop at once when the connection drops. */
+  private waiting = new Set<(error: Error) => void>();
+  private open = false;
 
   constructor(readonly id: string, readonly name: string) {}
 
   async connect() {
     await startBluetooth();
-    await BleManager.connect(this.id);
-    await BleManager.retrieveServices(this.id);
+    try {
+      await this.openConnection();
+    } catch (error) {
+      // Also cancels an attempt that is still running on the phone.
+      await this.disconnect();
+      throw error;
+    }
+  }
+
+  /** False once the vest is out of reach or switched off. */
+  get connected() {
+    return this.open;
+  }
+
+  private async openConnection() {
+    await within(BleManager.connect(this.id), 15000, UNREACHABLE);
+    this.open = true;
+    this.subscriptions.push(
+      BleManager.onDisconnectPeripheral((event) => {
+        if (event.peripheral !== this.id) return;
+        this.open = false;
+        [...this.waiting].forEach((stop) => stop(new Error(LOST)));
+      })
+    );
+    await within(BleManager.retrieveServices(this.id), 10000, UNREACHABLE);
     if (Platform.OS === "android") {
       // Packets are up to 185 bytes; ask for room for them.
       await BleManager.requestMTU(this.id, 247).catch(() => undefined);
       await BleManager.requestConnectionPriority(this.id, 1).catch(() => undefined);
     }
-    this.subscription = BleManager.onDidUpdateValueForCharacteristic((event) => {
-      if (event.peripheral !== this.id) return;
-      const bytes = Uint8Array.from(event.value);
-      this.listeners.forEach((listener) => listener(bytes));
-    });
-    await BleManager.startNotification(this.id, SERVICE_UUID, NOTIFY_UUID);
+    this.subscriptions.push(
+      BleManager.onDidUpdateValueForCharacteristic((event) => {
+        if (event.peripheral !== this.id) return;
+        const bytes = Uint8Array.from(event.value);
+        this.listeners.forEach((listener) => listener(bytes));
+      })
+    );
+    await within(BleManager.startNotification(this.id, SERVICE_UUID, NOTIFY_UUID), 10000, UNREACHABLE);
   }
 
   async disconnect() {
-    this.subscription?.remove();
-    this.subscription = null;
-    await BleManager.disconnect(this.id).catch(() => undefined);
+    this.open = false;
+    this.subscriptions.forEach((subscription) => subscription.remove());
+    this.subscriptions = [];
+    [...this.waiting].forEach((stop) => stop(new Error(LOST)));
+    await within(BleManager.disconnect(this.id), 5000, LOST).catch(() => undefined);
   }
 
   private send(bytes: number[]) {
@@ -102,11 +175,14 @@ export class VestConnection {
 
   /** Sends a command and collects answers until `done` says so, or until it stays quiet. */
   private request<T>(bytes: number[], take: (b: Uint8Array) => T | undefined, quietMs = 3000): Promise<T> {
+    if (!this.open) return Promise.reject(new Error(LOST));
     return new Promise((resolve, reject) => {
       let timer: ReturnType<typeof setTimeout>;
+      const stop = (error: Error) => finish(error);
       const finish = (error?: Error, value?: T) => {
         clearTimeout(timer);
         this.listeners.delete(listener);
+        this.waiting.delete(stop);
         if (error) reject(error);
         else resolve(value as T);
       };
@@ -120,6 +196,7 @@ export class VestConnection {
         if (value !== undefined) finish(undefined, value);
       };
       this.listeners.add(listener);
+      this.waiting.add(stop);
       arm();
       this.send(bytes).catch((error) => finish(error instanceof Error ? error : new Error(String(error))));
     });
@@ -164,31 +241,48 @@ export class VestConnection {
       },
       2500
     ).catch((error) => {
-      // One part only (or none) is fine when the vest holds few sessions.
-      if (all.length || parts) return all;
+      // One part only (or none) is fine when the vest holds few sessions, not when the connection dropped.
+      if (this.open && (all.length || parts)) return all;
       throw error;
     });
   }
 
-  /** Downloads one session; `progress` gets the number of positions so far. */
-  download(file: VestFile, progress: (points: number) => void, hz: 2 | 10 = 10): Promise<TrackPoint[]> {
+  /**
+   * Downloads one session; `progress` gets the number of positions so far.
+   * Gives the whole recording or an error, never a part of it: a part would
+   * become a session that is too short.
+   */
+  async download(file: VestFile, progress: (points: number) => void, hz: 2 | 10 = 10): Promise<TrackPoint[]> {
+    const duration = recordedMs(file);
+    const first = await this.downloadOnce(file, progress, hz);
+    if (isComplete(first, duration)) return first.points;
+    // It went quiet before the end: ask once more.
+    progress(0);
+    const second = await this.downloadOnce(file, progress, hz);
+    if (isComplete(second, duration) || sameEnd(first, second)) return second.points;
+    throw new Error(INCOMPLETE);
+  }
+
+  private async downloadOnce(file: VestFile, progress: (points: number) => void, hz: 2 | 10): Promise<Attempt> {
     const points: TrackPoint[] = [];
-    return this.request(
-      downloadCommand(file.id, hz),
-      (b) => {
-        if (b[0] === REPLY.end) return points;
-        const part = parseData(b);
-        if (part) {
-          points.push(...part);
-          progress(points.length);
-        }
-        return undefined;
-      },
-      8000
-    ).catch((error) => {
-      // Some vests stop without the end packet: keep what arrived.
-      if (points.length) return points;
+    try {
+      return await this.request<Attempt>(
+        downloadCommand(file.id, hz),
+        (b) => {
+          if (b[0] === REPLY.end) return { points, ended: true };
+          const part = parseData(b);
+          if (part) {
+            points.push(...part);
+            progress(points.length);
+          }
+          return undefined;
+        },
+        8000
+      );
+    } catch (error) {
+      // Some vests stop without the end packet: download() checks whether everything arrived.
+      if (this.open && points.length) return { points, ended: false };
       throw error;
-    });
+    }
   }
 }

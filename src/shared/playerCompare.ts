@@ -1,12 +1,13 @@
 /* Copied from the website (lib/playerCompare.ts); keep the two the same. */
 import { sessionCounts, type TrustFields } from "./dataTrust";
-import { matchesOrTrainings } from "./sessionMath";
+import { credibleSpeed, matchesOrTrainings } from "./sessionMath";
 
 /*
  * Comparing two players on their GPS numbers (radar chart).
  *
  * Only sessions that count, from the last 120 days. Volume numbers are
- * per 90 minutes (average over matches of at least 45 minutes), so a
+ * per 90 minutes (all metres over all minutes, from matches of at least 45
+ * minutes; a long match weighs more than a short one, as in the score), so a
  * player who played one half is compared fairly; top speed is the best.
  * 100 on the chart is a fixed reference for a strong senior player, the
  * same for everyone, so the chart never changes when other players do.
@@ -72,7 +73,7 @@ export function compareProfile(rows: CompareRow[], options: { topSpeed?: "best" 
   const values = {} as Record<CompareKey, number | null>;
   for (const metric of COMPARE_METRICS) {
     if (!metric.per90) {
-      const best = counted.map((row) => num(row[metric.key])).filter((value): value is number => value !== null);
+      const best = counted.map((row) => credibleSpeed(row[metric.key])).filter((value): value is number => value !== null);
       values[metric.key] = !best.length
         ? null
         : options.topSpeed === "average"
@@ -80,12 +81,16 @@ export function compareProfile(rows: CompareRow[], options: { topSpeed?: "best" 
           : Math.max(...best);
       continue;
     }
-    const rates = counted.flatMap((row) => {
+    let total = 0;
+    let time = 0;
+    for (const row of counted) {
       const minutes = num(row.minutes_played);
       const value = num(row[metric.key]);
-      return minutes !== null && minutes >= MIN_MINUTES && value !== null ? [(value / minutes) * 90] : [];
-    });
-    values[metric.key] = rates.length ? rates.reduce((sum, rate) => sum + rate, 0) / rates.length : null;
+      if (minutes === null || minutes < MIN_MINUTES || value === null) continue;
+      total += value;
+      time += minutes;
+    }
+    values[metric.key] = time > 0 ? (total / time) * 90 : null;
   }
   return { sessions: counted.length, values };
 }
@@ -112,7 +117,7 @@ export function sessionProfile(row: CompareRow): CompareProfile {
   for (const metric of COMPARE_METRICS) {
     const value = num(row[metric.key]);
     values[metric.key] = !metric.per90
-      ? value
+      ? credibleSpeed(value)
       : value !== null && minutes !== null && minutes >= SESSION_MIN_MINUTES
         ? (value / minutes) * 90
         : null;

@@ -2,6 +2,7 @@
 import { addWeeks, periodStart, weekStart } from "./awards";
 import type { TrustFields } from "./dataTrust";
 import { t } from "../i18n";
+import { credibleSpeed } from "./sessionMath";
 
 /*
  * Goal of the week: one GPS number to beat this week (or this turn, when a
@@ -66,6 +67,7 @@ export function goalCounts(row: TrustFields) {
 
 function value(session: GoalSession, metric: GoalMetric) {
   if (metric === "sessions") return 1;
+  if (metric === "top_speed_kmh") return credibleSpeed(session.top_speed_kmh);
   const raw = session[metric];
   if (raw === null || raw === undefined || (raw as unknown) === "") return null;
   const number = Number(raw);

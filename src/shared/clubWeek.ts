@@ -2,6 +2,7 @@
 import { playerScore, type ClubContext, type ClubMatch } from "./clubData";
 import { sessionCounts } from "./dataTrust";
 import { t } from "../i18n";
+import { credibleSpeed, isTrainingSession } from "./sessionMath";
 
 /*
  * The club's week: a short recap and a squad challenge that changes every
@@ -39,16 +40,19 @@ export function weekRecap(context: ClubContext, now = new Date()): WeekRecap {
   const current = context.matches.filter((match) => inRange(match, thisWeek, nextWeek));
   const previous = context.matches.filter((match) => inRange(match, lastWeek, thisWeek));
 
-  // Biggest step forward: score of the latest session against the three before it.
+  // Biggest step forward: score of the latest session against the three
+  // before it of the same kind (a match is never compared with trainings).
   let riser: WeekRecap["riser"] = null;
   for (const player of context.players) {
     const all = context.matches
       .filter((match) => match.player_id === player.id && match.match_date)
       .sort((a, b) => String(a.match_date).localeCompare(String(b.match_date)));
     const latest = all[all.length - 1];
-    if (!latest || !inRange(latest, lastWeek, nextWeek) || all.length < 4) continue;
+    if (!latest || !inRange(latest, lastWeek, nextWeek)) continue;
+    const before3 = all.slice(0, -1).filter((match) => isTrainingSession(match) === isTrainingSession(latest)).slice(-3);
+    if (before3.length < 3) continue;
     const now = playerScore(player, [latest])?.overall;
-    const before = playerScore(player, all.slice(-4, -1))?.overall;
+    const before = playerScore(player, before3)?.overall;
     if (now === undefined || before === undefined) continue;
     const change = Math.round(now - before);
     if (change > 0 && (!riser || change > riser.change)) {
@@ -92,7 +96,7 @@ function leaderboard(context: ClubContext, all: ClubMatch[], metric: Metric) {
   const matches = all.filter(sessionCounts);
   const best = new Map<string, number>();
   for (const match of matches) {
-    const raw = match[metric.key];
+    const raw = metric.key === "top_speed_kmh" ? credibleSpeed(match.top_speed_kmh) : match[metric.key];
     if (raw === null || raw === undefined) continue;
     const value = Number(raw);
     if (!Number.isFinite(value) || value <= 0) continue;

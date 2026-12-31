@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { frameOf, metres, type Corners, type LatLon } from "./pitch";
+import { bestPitch, frameOf, type Corners, type LatLon } from "./pitch";
 import { supabase } from "./supabase";
 
 /*
@@ -13,7 +13,7 @@ import { supabase } from "./supabase";
  * These are corners of a pitch, never positions of a player.
  */
 export type { Corners, LatLon } from "./pitch";
-export { frameOf, sizeProblem, LENGTH_RANGE, WIDTH_RANGE } from "./pitch";
+export { frameOf, middlePosition, shapeProblem, sizeProblem, LENGTH_RANGE, WIDTH_RANGE } from "./pitch";
 export type Field = {
   id: string;
   name: string;
@@ -54,17 +54,9 @@ export async function saveFields(fields: Field[]) {
   await AsyncStorage.setItem(KEY, JSON.stringify(fields));
 }
 
-/** The saved field nearest to where the session was played (within 250 m), if any. */
-export function nearestField(fields: Field[], points: LatLon[]): Field | null {
-  if (!points.length || !fields.length) return null;
-  const sorted = (key: keyof LatLon) => [...points].map((p) => p[key]).sort((a, b) => a - b);
-  const middle = { latitude: sorted("latitude")[points.length >> 1], longitude: sorted("longitude")[points.length >> 1] };
-  let best: { field: Field; d: number } | null = null;
-  for (const field of fields) {
-    const d = metres(frameOf(field.corners).centre, middle);
-    if (d <= 250 && (!best || d < best.d)) best = { field, d };
-  }
-  return best?.field ?? null;
+/** The saved field the session was played on, if any. */
+export function fieldOf(fields: Field[], points: LatLon[]): Field | null {
+  return fields[bestPitch(fields.map((field) => field.corners), points)] ?? null;
 }
 
 /** The club of the signed-in account, and whether he may manage its fields (owner or staff). */

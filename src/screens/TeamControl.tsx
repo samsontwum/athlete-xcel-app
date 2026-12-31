@@ -51,7 +51,7 @@ export default function TeamControl({ team, mode, onBack }: { team: Team; mode: 
         setSeen(found.length);
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(t(e instanceof Error ? e.message : String(e)));
     }
     setRows(
       found

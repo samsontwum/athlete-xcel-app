@@ -1,5 +1,6 @@
 import { TYPICAL } from "./shared/coachTips";
 import { getAgeGroup, type AgeGroup } from "./shared/performanceScore";
+import { ageOn, credibleSpeed } from "./shared/sessionMath";
 import { isTraining, type SessionRow } from "./sessions";
 
 /*
@@ -135,18 +136,12 @@ export const NOT_MEDICAL = "These are training ideas, not medical advice. Pain? 
 
 const DAY = 24 * 3600 * 1000;
 
-function ageOf(dateOfBirth: string | null | undefined, now = Date.now()) {
-  if (!dateOfBirth) return null;
-  const birth = new Date(dateOfBirth).getTime();
-  return Number.isNaN(birth) ? null : Math.floor((now - birth) / (365.25 * DAY));
-}
-
 export function ageGroupOf(dateOfBirth: string | null | undefined): AgeGroup {
-  return getAgeGroup(ageOf(dateOfBirth));
+  return getAgeGroup(ageOn(dateOfBirth, Date.now()));
 }
 
 export function levelOf(dateOfBirth: string | null | undefined): Level {
-  const age = ageOf(dateOfBirth);
+  const age = ageOn(dateOfBirth, Date.now());
   if (age === null) return 2;
   return age < 13 ? 0 : age < 17 ? 1 : 2;
 }
@@ -185,7 +180,7 @@ export function playerFocus(rows: SessionRow[], dateOfBirth: string | null | und
 
   const typical = TYPICAL[ageGroupOf(dateOfBirth)];
   const found: Focus[] = [];
-  const speeds = recent.map((row) => num(row.top_speed_kmh)).filter((v): v is number => v !== null && v > 0);
+  const speeds = recent.map((row) => credibleSpeed(row.top_speed_kmh)).filter((v): v is number => v !== null && v > 0);
   if (speeds.length) found.push({ area: "speed", value: Math.max(...speeds), typical: typical.speed, ratio: Math.max(...speeds) / typical.speed });
   const distance = per90(recent, "distance_km");
   if (distance !== null) found.push({ area: "endurance", value: distance, typical: typical.distance90, ratio: distance / typical.distance90 });

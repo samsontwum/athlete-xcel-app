@@ -10,7 +10,7 @@ import { uploadSession } from "../upload";
 import { ReadFlow, ScanPulse } from "../anim";
 import { MatchQuestions, type MatchAnswers } from "../matchForm";
 import { NO_MATCH_DETAILS } from "../shared/matchDetails";
-import { loadAllFields, nearestField, type Field } from "../fields";
+import { loadAllFields, fieldOf, type Field } from "../fields";
 import { playerOfVest, type Team, type TeamPlayer } from "../team";
 import { useTheme } from "../theme";
 import { Back, Busy, Button, Card, Choice, ErrorText, Label, Muted, Page, Section, Strong, Title } from "../ui";
@@ -78,7 +78,7 @@ export default function TeamRead({ team, onBack, onUploaded }: { team: Team; onB
         setSeen(found.length);
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(t(e instanceof Error ? e.message : String(e)));
       setPhase("setup");
       return;
     }
@@ -119,7 +119,7 @@ export default function TeamRead({ team, onBack, onUploaded }: { team: Team; onB
             continue;
           }
           update(index, { state: "uploading" });
-          const field = nearestField(fields, points);
+          const field = fieldOf(fields, points);
           // Same file content as when the player uploads it himself, so the platform can spot a recording uploaded twice.
           const json = toVestSessionJson(file, points, vest.name, "ATHLETE-XCEL app", field ? { name: field.name, corners: field.corners } : null);
           const result = await uploadSession(json, type, player.id, type === "match" ? answers : undefined);
