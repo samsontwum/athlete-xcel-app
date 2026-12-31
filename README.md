@@ -26,7 +26,7 @@ bewaard. Alleen lezen: de app wist of verandert niets op een vest.
 | `App.tsx` | Inloggen en de vijf tabbladen |
 | `src/screens/` | Eén bestand per scherm |
 | `src/protocol.ts`, `src/vest.ts` | Het Bluetooth-protocol van het vest (Nordic UART) en de verbinding |
-| `src/exportSession.ts`, `src/upload.ts` | Een opname als Action Tracer-bestand, gezipt naar het platform |
+| `src/exportSession.ts`, `src/upload.ts` | Een opname als vestbestand, gezipt naar het platform |
 | `src/pitch.ts`, `src/fields.ts` | Veldgeometrie (getest: verschil < 15 cm) en velden op de telefoon |
 | `src/shared/` | **Kopieën van `lib/` van de website** (awards, doel van de week, grafieken, vergelijken). Eerst op de website aanpassen, dan kopiëren, zodat beide hetzelfde rekenen |
 | `src/i18n.ts` | Nederlandse en Franse teksten, met de Engelse tekst als sleutel |

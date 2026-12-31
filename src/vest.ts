@@ -20,7 +20,7 @@ import {
 } from "./protocol";
 
 /*
- * Talking to one Action Tracer vest over Bluetooth: scan, connect, ask
+ * Talking to one vest over Bluetooth: scan, connect, ask
  * for the status and the list of sessions, and download one session.
  * Only reads: nothing on the vest is changed or deleted.
  */
@@ -32,7 +32,7 @@ let started = false;
 /** Texts for the screen (English, for t()). */
 const OFF = "Bluetooth is off. Turn it on and try again.";
 const NOT_ALLOWED = "The app may not use Bluetooth. Allow it in the settings of your phone.";
-const UNREACHABLE = "The vest could not be reached. Turn it on and close the Action Tracer app.";
+const UNREACHABLE = "The vest could not be reached. Turn it on and close other apps that use it.";
 const LOST = "The connection with the vest was lost. Keep your phone close to the vest and try again.";
 const INCOMPLETE = "The recording did not arrive completely. Keep your phone close to the vest and try again.";
 

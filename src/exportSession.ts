@@ -3,7 +3,7 @@ import { frameOf, type Corners } from "./pitch";
 
 /*
  * Turns a downloaded session into the same JSON shape as the raw file
- * the Action Tracer app exports, so the ATHLETE-XCEL platform can read it
+ * the vest maker's app exports, so the ATHLETE-XCEL platform can read it
  * unchanged.
  */
 
@@ -34,7 +34,7 @@ export function sessionStart(file: VestFile): Date | null {
   return start;
 }
 
-/** Local date and time, as the Action Tracer app writes it ("2026-11-30 14:28:33"). */
+/** Local date and time, as the vest maker's app writes it ("2026-11-30 14:28:33"). */
 export function sessionDateTime(file: VestFile) {
   const start = sessionStart(file);
   if (!start) return "?";
@@ -44,9 +44,9 @@ export function sessionDateTime(file: VestFile) {
 /** The pitch the session was played on, so the platform can draw heat map and replay. */
 type PitchChoice = { name: string; corners: Corners } | null;
 
-export function toActionTracerJson(file: VestFile, points: TrackPoint[], vestName: string, owner: string, pitch: PitchChoice = null) {
+export function toVestSessionJson(file: VestFile, points: TrackPoint[], vestName: string, owner: string, pitch: PitchChoice = null) {
   const startSecond = file.startMs / 1000;
-  // Every position is kept (10 per second), as in the Action Tracer files: fewer
+  // Every position is kept (10 per second), as in the vest maker's files: fewer
   // positions would cut corners and lower distance and top speed.
   const kept = points.map((point) => ({
     Latitude: Number(point.latitude.toFixed(7)),

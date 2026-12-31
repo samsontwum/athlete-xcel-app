@@ -33,7 +33,7 @@ import { useHideTabBar } from "../nav";
 /*
  * My fields and the fields of my club, and a new field marked on the
  * satellite map by tapping its four corners in order, then a name. Like
- * "Mark on the map" in the Action Tracer app. The club's owner and staff
+ * "Mark on the map" in the vest maker's app. The club's owner and staff
  * can share a field with the whole squad; my own fields stay on my phone.
  */
 export default function Fields({ onBack, startNew }: { onBack?: () => void; startNew?: boolean }) {
@@ -182,7 +182,7 @@ type Mode = "map" | "vest";
  * - on the map: move the map until the cross is on the corner, then "Set corner
  *   here" (more precise than tapping with a finger), or tap the map;
  * - with the vest: stand on each corner flag; the middle of 12
- *   positions of the vest's own GPS (like "By device" in the Action Tracer app).
+ *   positions of the vest's own GPS (like "By device" in the vest maker's app).
  */
 function MarkField({ onCancel, onSave, canShare }: { onCancel: () => void; onSave: (field: Field, share: boolean) => void; canShare: boolean }) {
   const { c } = useTheme();
@@ -300,7 +300,7 @@ function MarkField({ onCancel, onSave, canShare }: { onCancel: () => void; onSav
     measuring: t("Measuring… stand still for a few seconds."),
     nofix: t("The vest has no GPS yet. Wait until the light is blue and try again."),
     novest: t("Link your vest first (Vest tab), then come back."),
-    error: t("The vest could not be reached. Turn it on and close the Action Tracer app."),
+    error: t("The vest could not be reached. Turn it on and close other apps that use it."),
     lost: t("The connection with the vest was lost. Keep your phone close to the vest and try again."),
   };
 

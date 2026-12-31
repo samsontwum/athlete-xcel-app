@@ -5,7 +5,7 @@ import { File, Paths } from "expo-file-system";
 import { shareAsync } from "expo-sharing";
 import { scanVests, VestConnection, type FoundVest } from "../vest";
 import { metresBetween, type TrackPoint, type VestFile, type VestStatus } from "../protocol";
-import { sessionDateTime, toActionTracerJson } from "../exportSession";
+import { sessionDateTime, toVestSessionJson } from "../exportSession";
 import { loadBattery, saveBattery, saveMyVest, type BatteryReading, type MyVest } from "../myVest";
 import { uploadSession } from "../upload";
 import { ReadFlow, ScanPulse, UploadRing } from "../anim";
@@ -164,7 +164,7 @@ function Search({
       )}
       <Button label={scanning ? t("Searching…") : t("Search for vests")} onPress={scan} disabled={scanning} secondary={!!myVest} />
       {scanning && <ScanPulse count={vests.length} />}
-      <Muted>{t("Turn the vest on and close the Action Tracer app.")}</Muted>
+      <Muted>{t("Turn the vest on and close other apps that use it.")}</Muted>
       {!!error && <ErrorText>{error}</ErrorText>}
       {[...vests]
         .sort((a, b) => b.rssi - a.rssi)
@@ -194,7 +194,7 @@ const STEPS = [
 ];
 
 const PROBLEMS = [
-  { q: "The vest is not found", a: "Check that the vest is on and that Bluetooth is on on your phone. Close the Action Tracer app: a vest talks to one app at a time. Then come closer and search again." },
+  { q: "The vest is not found", a: "Check that the vest is on and that Bluetooth is on on your phone. Close other apps that use the vest: a vest talks to one app at a time. Then come closer and search again." },
   { q: "The vest has no GPS", a: "Stay outside, away from high buildings and trees, and wait a few minutes. Start the recording only once the light is blue: a recording started on yellow cannot be used." },
   { q: "My recording is not in the list", a: "Recordings shorter than a minute and recordings you removed are hidden. Tap the line under the list to show them." },
   { q: "The upload does not work", a: "You need internet and a player account. Try again later: the recording stays on the vest. The vest keeps 15 recordings; the 16th erases the oldest, so do not wait too long." },
@@ -690,7 +690,7 @@ function Result({
   const field = fields.find((f) => f.id === fieldId) ?? null;
   const json = () =>
     // Same file content for the player and the trainer, so the platform can spot the same recording twice.
-    toActionTracerJson(download.file, points, vestName, "ATHLETE-XCEL app", field ? { name: field.name, corners: field.corners } : null);
+    toVestSessionJson(download.file, points, vestName, "ATHLETE-XCEL app", field ? { name: field.name, corners: field.corners } : null);
 
   useEffect(() => {
     loadAllFields().then((list) => {

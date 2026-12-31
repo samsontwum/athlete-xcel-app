@@ -1,7 +1,7 @@
 /*
  * Pitch geometry (no phone storage, so it can be tested on its own).
  *
- * Positions on the pitch follow the Action Tracer files, so the platform
+ * Positions on the pitch follow the vest maker's files, so the platform
  * reads them unchanged: the centre of the pitch is 0,0; Y runs along the
  * pitch from the top end (TopLeft–TopRight) to the bottom end; X runs
  * across, towards the right-hand side (TopRight–BottomRight).
@@ -12,7 +12,7 @@ export type Corners = { topLeft: LatLon; topRight: LatLon; bottomRight: LatLon; 
 const R = 6_371_000;
 const rad = (d: number) => (d * Math.PI) / 180;
 
-/* Limits the platform accepts for a pitch (lib/actionTracer.ts). */
+/* Limits the platform accepts for a pitch (lib/vestSession.ts). */
 export const LENGTH_RANGE: [number, number] = [40, 130];
 export const WIDTH_RANGE: [number, number] = [25, 100];
 

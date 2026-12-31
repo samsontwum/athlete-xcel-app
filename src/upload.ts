@@ -77,7 +77,10 @@ async function send(
       headers: { Authorization: `Bearer ${session.access_token}` },
       body: form,
     });
-    const body = (await response.json().catch(() => null)) as { error?: string; session?: { id?: number; match_date?: string } } | null;
+    const body = (await response.json().catch(() => null)) as { error?: string; reason?: string; session?: { id?: number; match_date?: string } } | null;
+    if (!response.ok && body?.reason === "gps_format") {
+      return { ok: false, error: "This GPS file could not be read. Upload a raw session file, or a TCX or GPX file with GPS positions." };
+    }
     if (!response.ok) return { ok: false, error: body?.error ?? `HTTP ${response.status}` };
     return { ok: true, date: body?.session?.match_date ?? null, id: body?.session?.id ?? null };
   } catch (error) {

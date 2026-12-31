@@ -3,7 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { scanVests, VestConnection, type FoundVest } from "../vest";
 import type { VestFile } from "../protocol";
-import { sessionStart, toActionTracerJson } from "../exportSession";
+import { sessionStart, toVestSessionJson } from "../exportSession";
 import { durationSeconds, sessionKey, SHORT_SECONDS } from "../hiddenSessions";
 import { loadUploaded, markUploaded } from "../uploaded";
 import { uploadSession } from "../upload";
@@ -121,7 +121,7 @@ export default function TeamRead({ team, onBack, onUploaded }: { team: Team; onB
           update(index, { state: "uploading" });
           const field = fieldOf(fields, points);
           // Same file content as when the player uploads it himself, so the platform can spot a recording uploaded twice.
-          const json = toActionTracerJson(file, points, vest.name, "ATHLETE-XCEL app", field ? { name: field.name, corners: field.corners } : null);
+          const json = toVestSessionJson(file, points, vest.name, "ATHLETE-XCEL app", field ? { name: field.name, corners: field.corners } : null);
           const result = await uploadSession(json, type, player.id, type === "match" ? answers : undefined);
           if (!result.ok) throw new Error(result.error === "signin" ? t("Please sign in again.") : result.error);
           await markUploaded(sessionKey(vest.id, file));
@@ -199,7 +199,7 @@ export default function TeamRead({ team, onBack, onUploaded }: { team: Team; onB
         <>
           <Section>{t("{count} vests found", { count: rows.length })}</Section>
           {unlinked > 0 && <Muted>{t("{count} vests are not linked to a player and are left out. Link them first: tap them in the Vest tab.", { count: unlinked })}</Muted>}
-          {rows.length === 0 && <Muted>{t("No linked vests nearby. Turn them on and close the Action Tracer app.")}</Muted>}
+          {rows.length === 0 && <Muted>{t("No linked vests nearby. Turn them on and close other apps that use them.")}</Muted>}
           {rows.length > 0 && (
             <Card style={{ padding: 0, gap: 0 }}>
               {rows.map((row, index) => (
