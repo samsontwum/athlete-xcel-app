@@ -1,6 +1,7 @@
 /* Copied from the website (lib/training.ts); keep the two the same. */
 import type { ClubMatch, ClubPlayer } from "./clubData";
 import { t } from "../i18n";
+import { ageOn, credibleSpeed } from "./sessionMath";
 
 /*
  * Numbers for the Training page: training days, weekly attendance, each
@@ -51,7 +52,7 @@ export function trainingDays(matches: ClubMatch[]): TrainingDay[] {
   return [...byDate.entries()]
     .map(([date, rows]) => {
       const avg = average(rows.map((row) => num(row.distance_km)));
-      const top = Math.max(0, ...rows.map((row) => num(row.top_speed_kmh) ?? 0));
+      const top = Math.max(0, ...rows.map((row) => credibleSpeed(row.top_speed_kmh) ?? 0));
       const sprint = rows.reduce((sum, row) => sum + (num(row.sprint_distance_km) ?? 0), 0);
       return {
         date,
@@ -110,7 +111,7 @@ export function playerEffort(players: ClubPlayer[], matches: ClubMatch[], now = 
       const earlier = own.filter((match) => time(match.match_date!) > earlierFrom && time(match.match_date!) <= recentFrom);
       const avgNow = average(recent.map((match) => num(match.distance_km)));
       const avgBefore = average(earlier.map((match) => num(match.distance_km)));
-      const top = Math.max(0, ...recent.map((match) => num(match.top_speed_kmh) ?? 0));
+      const top = Math.max(0, ...recent.map((match) => credibleSpeed(match.top_speed_kmh) ?? 0));
       const last = own.map((match) => match.match_date!.slice(0, 10)).sort().pop() ?? null;
       return {
         id: player.id,
@@ -158,9 +159,8 @@ export function loadStatus(ratio: number): LoadStatus {
 const STATUS_ORDER: Record<LoadStatus, number> = { risk: 0, watch: 1, low: 2, good: 3 };
 
 function under13(dateOfBirth: string | null, now: number) {
-  if (!dateOfBirth) return false;
-  const birth = Date.parse(dateOfBirth);
-  return Number.isFinite(birth) && now - birth < 13 * 365.25 * DAY;
+  const age = ageOn(dateOfBirth, now);
+  return age !== null && age < 13;
 }
 
 /*

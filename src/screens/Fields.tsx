@@ -9,8 +9,10 @@ import {
   loadFields,
   loadMyClub,
   makeField,
+  middlePosition,
   saveFields,
   shareField,
+  shapeProblem,
   sizeProblem,
   LENGTH_RANGE,
   WIDTH_RANGE,
@@ -179,8 +181,8 @@ type Mode = "map" | "vest";
  * Two ways to mark the corners:
  * - on the map: move the map until the cross is on the corner, then "Set corner
  *   here" (more precise than tapping with a finger), or tap the map;
- * - with the vest: stand on each corner flag; the vest's own GPS is averaged
- *   over a few seconds (like "By device" in the Action Tracer app).
+ * - with the vest: stand on each corner flag; the middle of 12
+ *   positions of the vest's own GPS (like "By device" in the Action Tracer app).
  */
 function MarkField({ onCancel, onSave, canShare }: { onCancel: () => void; onSave: (field: Field, share: boolean) => void; canShare: boolean }) {
   const { c } = useTheme();
@@ -196,7 +198,8 @@ function MarkField({ onCancel, onSave, canShare }: { onCancel: () => void; onSav
   const [query, setQuery] = useState("");
   const [places, setPlaces] = useState<Place[] | null>(null);
   const [searching, setSearching] = useState(false);
-  const [vestState, setVestState] = useState<"off" | "connecting" | "ready" | "measuring" | "nofix" | "novest" | "error">("off");
+  const [vestState, setVestState] = useState<"off" | "connecting" | "ready" | "measuring" | "nofix" | "novest" | "error" | "lost">("off");
+  const gone = useRef(false);
   const initial: Region = { latitude: 50.85, longitude: 4.35, latitudeDelta: 3, longitudeDelta: 3 };
 
   useEffect(() => {
@@ -212,6 +215,7 @@ function MarkField({ onCancel, onSave, canShare }: { onCancel: () => void; onSav
       }
     })();
     return () => {
+      gone.current = true;
       vest.current?.disconnect();
     };
   }, []);
@@ -245,17 +249,22 @@ function MarkField({ onCancel, onSave, canShare }: { onCancel: () => void; onSav
 
   async function connectVest() {
     setMode("vest");
-    if (vest.current) return;
+    if (vestState === "connecting" || vestState === "measuring") return;
+    if (vest.current?.connected) return;
+    await vest.current?.disconnect();
+    vest.current = null;
     const mine = await loadMyVest();
     if (!mine) return setVestState("novest");
     setVestState("connecting");
     const connection = new VestConnection(mine.id, mine.code);
     try {
       await connection.connect();
+      // The screen was closed while connecting: let the vest go again.
+      if (gone.current) return void connection.disconnect();
       vest.current = connection;
       setVestState("ready");
     } catch {
-      setVestState("error");
+      if (!gone.current) setVestState("error");
     }
   }
 
@@ -263,18 +272,17 @@ function MarkField({ onCancel, onSave, canShare }: { onCancel: () => void; onSav
     if (!vest.current) return;
     setVestState("measuring");
     const samples: LatLon[] = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 12 && vest.current?.connected; i++) {
       const p = await vest.current.livePosition().catch(() => null);
       if (p) samples.push(p);
-      await new Promise((resolve) => setTimeout(resolve, 800));
+      await new Promise((resolve) => setTimeout(resolve, 500));
     }
-    if (samples.length < 3) return setVestState("nofix");
-    const avg = {
-      latitude: samples.reduce((s, p) => s + p.latitude, 0) / samples.length,
-      longitude: samples.reduce((s, p) => s + p.longitude, 0) / samples.length,
-    };
-    addPoint(avg);
-    zoomTo(avg, 0.002);
+    if (gone.current) return;
+    if (!vest.current?.connected) return setVestState("lost");
+    if (samples.length < 6) return setVestState("nofix");
+    const spot = middlePosition(samples);
+    addPoint(spot);
+    zoomTo(spot, 0.002);
     setVestState("ready");
   }
 
@@ -283,6 +291,7 @@ function MarkField({ onCancel, onSave, canShare }: { onCancel: () => void; onSav
     points.length === 4 ? { topLeft: points[0], topRight: points[1], bottomRight: points[2], bottomLeft: points[3] } : null;
   const frame = corners ? frameOf(corners) : null;
   const problem = frame ? sizeProblem(frame.lengthM, frame.widthM) : null;
+  const shape = corners && !problem ? shapeProblem(corners) : null;
   const corner = step < 4 ? t(STEPS[step]) : "";
   const vestText: Record<typeof vestState, string> = {
     off: "",
@@ -292,6 +301,7 @@ function MarkField({ onCancel, onSave, canShare }: { onCancel: () => void; onSav
     nofix: t("The vest has no GPS yet. Wait until the light is blue and try again."),
     novest: t("Link your vest first (Vest tab), then come back."),
     error: t("The vest could not be reached. Turn it on and close the Action Tracer app."),
+    lost: t("The connection with the vest was lost. Keep your phone close to the vest and try again."),
   };
 
   const panel = { backgroundColor: c.card, borderColor: c.line, borderWidth: 1, shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } } as const;
@@ -421,6 +431,7 @@ function MarkField({ onCancel, onSave, canShare }: { onCancel: () => void; onSav
           {step < 4 && mode === "vest" && (
             <>
               {!!vestText[vestState] && <Muted>{vestText[vestState]}</Muted>}
+              {(vestState === "error" || vestState === "lost") && <Button label={t("Connect again")} onPress={connectVest} />}
               <Button
                 label={vestState === "measuring" ? t("Measuring…") : t("I am on the corner: {corner}", { corner })}
                 onPress={measureCorner}
@@ -436,7 +447,14 @@ function MarkField({ onCancel, onSave, canShare }: { onCancel: () => void; onSav
                 : t("The width must be between {min} and {max} m.", { min: WIDTH_RANGE[0], max: WIDTH_RANGE[1] })}
             </ErrorText>
           )}
-          {corners && !problem && (
+          {shape && (
+            <ErrorText>
+              {shape === "turned"
+                ? t("The goal line is longer than the sideline. Tap Undo and start again with the two corners of one goal line.")
+                : t("These four corners do not make a rectangle. Drag the pins to the corners of the pitch.")}
+            </ErrorText>
+          )}
+          {corners && !problem && !shape && (
             <>
               <Input placeholder={t("Name of the field, e.g. Main pitch Knesselare")} value={name} onChangeText={setName} maxLength={60} returnKeyType="done" />
               {canShare && (

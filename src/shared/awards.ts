@@ -2,6 +2,7 @@
 import type { AgeGroup, PerformanceRecord } from "./performanceScore";
 import { WEEKLY, type Rhythm } from "./vestRhythm";
 import { t } from "../i18n";
+import { credibleSpeed } from "./sessionMath";
 
 /*
  * Awards a player works towards, with limits that fit their age group,
@@ -227,7 +228,7 @@ export function calculateAwards(
   const streak = calculateStreak(ordered, today, rhythm.weeks);
   const rotating = streak.periodWeeks > 1;
 
-  const topSpeed = (session: Session) => num(session.top_speed_kmh);
+  const topSpeed = (session: Session) => credibleSpeed(session.top_speed_kmh);
   const distance = (session: Session) => num(session.distance_km);
   const sprintKm = (session: Session) => num(session.sprint_distance_km);
 

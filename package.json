@@ -8,6 +8,7 @@
     "ios": "expo run:ios --device",
     "android": "expo run:android --device",
     "typecheck": "tsc --noEmit",
+    "test:calc": "node --experimental-strip-types --no-warnings src/calculations.test.mts",
     "test:protocol": "node --experimental-strip-types src/protocol.test.mts",
     "env:eas": "node scripts/push-env.mjs"
   },

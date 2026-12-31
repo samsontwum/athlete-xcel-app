@@ -1,7 +1,7 @@
 /* Copied from the website (lib/trackViews.ts); keep the two the same. */
 /*
  * Reading the heat map and intensity rows (session_track_views) that the
- * upload server saves for raw Action Tracer files. See lib/actionTracer.ts
+ * upload server saves for raw vest files. See lib/vestSession.ts
  * for how they are made.
  */
 
@@ -55,14 +55,16 @@ export function heatStep(value: number, max: number) {
 
 /**
  * Change between the start and the end of the session: average metres per
- * block in the first half of the blocks against the last third.
- * Null when there are too few full blocks.
+ * block in the first third of the blocks against the last third.
+ * Quiet blocks (under 40 m a minute: the half-time break, the bench) are
+ * left out. Null when there are too few full blocks.
  */
 export function intensityTrend(view: IntensityView) {
-  const full = view.metres.slice(0, -1); // the last block is usually shorter
+  // The last block is usually shorter.
+  const full = view.metres.slice(0, -1).filter((metres) => metres >= (40 * view.blockSeconds) / 60);
   if (full.length < 4) return null;
   const average = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
-  const first = average(full.slice(0, Math.ceil(full.length / 2)));
+  const first = average(full.slice(0, Math.max(1, Math.floor(full.length / 3))));
   const last = average(full.slice(-Math.max(1, Math.floor(full.length / 3))));
   if (first <= 0) return null;
   return Math.round((last / first - 1) * 100);
@@ -103,7 +105,7 @@ export const ZONE_COLORS = ["#86b6ef", "#5598e7", "#2a78d6", "#1c5cab", "#104281
 
 /*
  * Replay: the route on the pitch drawing, one point every few seconds
- * (session_track_views.track, see trackFrom in lib/actionTracer.ts).
+ * (session_track_views.track, see trackFrom in lib/vestSession.ts).
  * Positions in metres on the drawing; NaN where there is no position.
  */
 export type TrackView = {

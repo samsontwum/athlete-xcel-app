@@ -1,5 +1,7 @@
 /* Copied from the website (lib/coachTips.ts); keep the two the same. */
-import { getAgeGroup, type AgeGroup } from "./performanceScore";
+import { getAgeGroup, physicalStandard, typicalLevels, type AgeGroup } from "./performanceScore";
+import { positionGroup } from "./positions";
+import { ageOn, credibleSpeed } from "./sessionMath";
 import { type ClubContext, type ClubMatch, type ClubPlayer } from "./clubData";
 import { t } from "../i18n";
 
@@ -11,8 +13,8 @@ import { t } from "../i18n";
  * weeks. When enough players share the same gap, the matching tip is
  * shown, with the players who would gain most.
  *
- * The "typical" values sit in the middle of the youth research ranges
- * used for the scores. Recalibrate them with the pilot data.
+ * The "typical" values are the same as in the score (50 points), so a
+ * player can't be fine on his passport and below par here.
  *
  * The tip texts are training suggestions for coaches, not medical advice.
  * They should be reviewed by a qualified coach.
@@ -28,11 +30,11 @@ const GAP = 0.85;
 export type Typical = { speed: number; distance90: number; hi90: number; sprint90: number; acc90: number };
 
 export const TYPICAL: Record<AgeGroup, Typical> = {
-  "Under 13": { speed: 21.5, distance90: 8.5, hi90: 1, sprint90: 0.15, acc90: 20 },
-  "13-16": { speed: 24, distance90: 8.75, hi90: 1.5, sprint90: 0.3, acc90: 20 },
-  "17-21": { speed: 27, distance90: 9, hi90: 2, sprint90: 0.5, acc90: 20 },
-  "22+": { speed: 28, distance90: 9, hi90: 2.5, sprint90: 0.6, acc90: 20 },
-  Unknown: { speed: 27, distance90: 9, hi90: 2, sprint90: 0.5, acc90: 20 },
+  "Under 13": typicalLevels("Under 13"),
+  "13-16": typicalLevels("13-16"),
+  "17-21": typicalLevels("17-21"),
+  "22+": typicalLevels("22+"),
+  Unknown: typicalLevels("Unknown"),
 };
 
 export type TipArea =
@@ -106,13 +108,6 @@ export type CoachTips =
   | { status: "all_good"; playersWithData: number }
   | { status: "tips"; playersWithData: number; tips: CoachTip[] };
 
-function age(dateOfBirth: string | null, now: number) {
-  if (!dateOfBirth) return null;
-  const birth = new Date(dateOfBirth).getTime();
-  if (Number.isNaN(birth)) return null;
-  return Math.floor((now - birth) / (365.25 * DAY));
-}
-
 const num = (value: unknown) => (value === null || value === undefined || value === "" ? null : Number(value));
 
 /*
@@ -136,19 +131,24 @@ function per90(matches: ClubMatch[], field: keyof ClubMatch) {
 type Check = { area: TipArea; measured: boolean; gap: boolean };
 
 function checkPlayer(player: ClubPlayer, matches: ClubMatch[], now: number): Check[] {
-  const typical = TYPICAL[getAgeGroup(age(player.date_of_birth, now))];
+  const age = ageOn(player.date_of_birth, now);
+  const typical = TYPICAL[getAgeGroup(age)];
+  // A goalkeeper runs less: his own levels for the running numbers.
+  const keeper = positionGroup(player.position) === "Goalkeeper";
+  const own = physicalStandard(age, "Goalkeeper");
+  const distanceTypical = keeper ? own.distancePer90.typical : typical.distance90;
   const checks: Check[] = [];
 
-  const speeds = matches.map((match) => num(match.top_speed_kmh)).filter((v): v is number => v !== null && v > 0);
+  const speeds = matches.map((match) => credibleSpeed(match.top_speed_kmh)).filter((v): v is number => v !== null);
   const topSpeed = speeds.length ? Math.max(...speeds) : null;
   checks.push({ area: "speed", measured: topSpeed !== null, gap: topSpeed !== null && topSpeed < typical.speed * GAP });
 
   const distance = per90(matches, "distance_km");
-  checks.push({ area: "endurance", measured: distance !== null, gap: distance !== null && distance < typical.distance90 * GAP });
+  checks.push({ area: "endurance", measured: distance !== null, gap: distance !== null && distance < distanceTypical * GAP });
 
   const sprint = per90(matches, "sprint_distance_km") ?? per90(matches, "high_intensity_distance_km");
   const sprintTypical = per90(matches, "sprint_distance_km") !== null ? typical.sprint90 : typical.hi90;
-  checks.push({ area: "repeated_sprints", measured: sprint !== null, gap: sprint !== null && sprint < sprintTypical * GAP });
+  checks.push({ area: "repeated_sprints", measured: sprint !== null && !keeper, gap: sprint !== null && sprint < sprintTypical * GAP });
 
   const acc = per90(matches, "accelerations");
   checks.push({ area: "acceleration", measured: acc !== null, gap: acc !== null && acc < typical.acc90 * GAP });
